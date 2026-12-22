@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, ExternalLink, Globe2, Loader2 } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Globe2, Loader2, Sparkles } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "../lib/cn";
 import { fadeInUp } from "../lib/motion";
@@ -13,6 +13,7 @@ import {
   zapretStart,
   zapretStatus,
   zapretStop,
+  zapretPick,
   type ZapretStatus,
 } from "../lib/zapret";
 
@@ -31,6 +32,7 @@ export function ZapretCard() {
   const [st, setSt] = useState<ZapretStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [openList, setOpenList] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -45,6 +47,17 @@ export function ZapretCard() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Пока идёт подбор стратегии, раз в секунду спрашиваем шаг теста.
+  useEffect(() => {
+    if (!picking) return;
+    const timer = window.setInterval(() => {
+      zapretStatus()
+        .then((next) => setSt(next))
+        .catch(() => {});
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [picking]);
 
   // Список стратегий закрывается по нажатию мимо (как у пикера прокси).
   useEffect(() => {
@@ -101,6 +114,28 @@ export function ZapretCard() {
     }
   };
 
+  const pickBest = async () => {
+    if (!st) return;
+    setError(null);
+    setPicking(true);
+    try {
+      setSt(await zapretPick());
+    } catch (e) {
+      setError(String(e));
+      void load();
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const lock = busy || picking;
+  const testing = picking || !!st?.testing;
+  const progress = testing
+    ? st?.test_progress
+      ? `Подбор стратегии: ${st.test_progress}`
+      : "Подбор стратегии: перебираю варианты, это займёт 1–3 минуты…"
+    : null;
+
   const openSite = () =>
     void import("@tauri-apps/plugin-opener").then((m) => m.openUrl(isMac ? ZAPRET_MAC_DOWNLOAD_URL : ZAPRET_DOWNLOAD_URL));
   const ready = !!st?.available && !!st.strategy;
@@ -131,7 +166,13 @@ export function ZapretCard() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="text-[14px] font-semibold leading-tight text-vb-fg">Обход блокировок</span>
-              {st?.running && (
+              {testing && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-vb-surface-2 px-2 py-0.5 text-[11px] font-medium text-vb-silver">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Подбираю…
+                </span>
+              )}
+              {st?.running && !testing && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-vb-emerald/[0.12] px-2 py-0.5 text-[11px] font-medium text-vb-emerald">
                   <Check className="h-3 w-3" strokeWidth={2.4} />
                   Работает
@@ -169,7 +210,7 @@ export function ZapretCard() {
                 </div>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={lock}
                   onClick={() => void pick()}
                   className="shrink-0 rounded-md px-2 py-1 text-[11.5px] font-medium text-vb-silver transition-colors hover:bg-vb-surface-2 hover:text-vb-fg disabled:opacity-40"
                 >
@@ -182,7 +223,7 @@ export function ZapretCard() {
               <div className="mb-1 text-[11px] text-vb-silver-faint">Стратегия</div>
               <button
                 type="button"
-                disabled={busy}
+                disabled={lock}
                 aria-haspopup="listbox"
                 aria-expanded={openList}
                 onClick={() => setOpenList((v) => !v)}
@@ -238,19 +279,23 @@ export function ZapretCard() {
               <Button
                 variant={st.running ? "secondary" : "primary"}
                 size="sm"
-                disabled={busy || !ready}
+                disabled={lock || !ready}
                 onClick={() => void toggle()}
               >
                 {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {st.running ? "Выключить" : "Включить"}
               </Button>
-              <Button variant="ghost" size="sm" onClick={openSite}>
+              <Button variant="secondary" size="sm" disabled={lock || !ready} onClick={() => void pickBest()}>
+                {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                Подобрать стратегию
+              </Button>
+              <Button variant="ghost" size="sm" disabled={lock} onClick={openSite}>
                 <ExternalLink className="h-3.5 w-3.5" />
                 GitHub
               </Button>
             </div>
 
-            <p className="mt-2.5 text-[11px] leading-snug text-vb-silver-faint">{hint}</p>
+            <p className="mt-2.5 text-[11px] leading-snug text-vb-silver-faint">{progress ?? hint}</p>
           </>
         )}
 

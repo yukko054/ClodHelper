@@ -79,6 +79,13 @@ pub enum Request {
     },
     /// zapret-discord-youtube: остановить winws2.exe.
     ZapretStop,
+    /// zapret-discord-youtube: перебрать стратегии, проверить YouTube и Discord
+    /// напрямую и оставить лучшую запущенной. progress - файл шага для окна.
+    ZapretPick {
+        dir: String,
+        strategies: Vec<String>,
+        progress: String,
+    },
     /// Прокси для программ из магазина с окном на движке Edge
     /// (webview2_route.rs): записать (AppID, аргументы) и снять по AppID.
     #[serde(rename = "webview2-args")]
@@ -273,6 +280,12 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 return Err("Нужны права администратора.".into());
             }
             crate::zapret::stop_elevated()
+        }
+        Request::ZapretPick { dir, strategies, progress } => {
+            if !admin {
+                return Err("Нужны права администратора.".into());
+            }
+            crate::zapret::pick_elevated(dir, strategies, progress)
         }
         Request::WebView2Args { set, remove } => {
             if !admin {

@@ -17,7 +17,7 @@ async function goTools(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Инструменты" })).toBeVisible({ timeout: 15_000 });
 }
 
-test("Windows: одна кнопка ставит zapret, затем стратегия и выключение", async ({ page }) => {
+test("Windows: одна кнопка ставит zapret, стратегия, подбор и выключение", async ({ page }) => {
   const errors = await open(page, "still&platform=win");
   await goTools(page);
 
@@ -33,6 +33,10 @@ test("Windows: одна кнопка ставит zapret, затем страт�
   await card.getByRole("button", { name: /general\.bat/ }).click();
   await card.getByRole("option", { name: "general (ALT).bat" }).click();
   await expect(card.getByRole("button", { name: /general \(ALT\)\.bat/ })).toBeVisible();
+
+  // Подбор стратегии кнопкой: в списке появляется выбранная тестом ALT11.
+  await card.getByRole("button", { name: "Подобрать стратегию" }).click();
+  await expect(card.getByRole("button", { name: "general (ALT11).bat" })).toBeVisible();
 
   // Выключение и повторное включение - уже установленного.
   await card.getByRole("button", { name: "Выключить" }).click();
@@ -89,6 +93,33 @@ test("macOS: установленный ZapretMac - выбор стратеги�
   await expect(card.getByText("Работает")).toBeVisible();
   await card.getByRole("button", { name: "Выключить" }).click();
   await expect(card.getByRole("button", { name: "Включить" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("macOS: кнопка «Подобрать стратегию» перебирает и выбирает ALT11", async ({ page }) => {
+  const errors = await open(page, "still&zapretmac&pickslow");
+  await goTools(page);
+  const card = page.locator("section", { hasText: "Обход блокировок" });
+  await expect(card.getByRole("button", { name: "general (SIMPLE FAKE)" })).toBeVisible();
+
+  await card.getByRole("button", { name: "Подобрать стратегию" }).click();
+  await expect(card.getByText("Подбираю…")).toBeVisible();
+  // Пока идёт тест, шаг виден в подсказке.
+  await expect(card.getByText(/Подбор стратегии: Стратегия 1\/2/)).toBeVisible();
+  // После теста выбрана лучшая стратегия из отчёта.
+  await expect(card.getByRole("button", { name: "general (ALT11)" })).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByText("Подбираю…")).toHaveCount(0);
+  await expect(card.getByText("Работает")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("macOS: подбор не нашёл стратегию - ошибка текстом", async ({ page }) => {
+  const errors = await open(page, "still&zapretmac&zapretpickfail");
+  await goTools(page);
+  const card = page.locator("section", { hasText: "Обход блокировок" });
+  await card.getByRole("button", { name: "Подобрать стратегию" }).click();
+  await expect(card.getByText("Ни одна стратегия не прошла проверки: YouTube и Discord не открылись.")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Подобрать стратегию" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

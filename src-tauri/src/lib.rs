@@ -390,6 +390,7 @@ pub fn run() {
             commands::zapret_set_strategy,
             commands::zapret_start,
             commands::zapret_stop,
+            commands::zapret_pick,
             commands::antigravity_status,
             commands::antigravity_patch_get,
             commands::antigravity_patch_set,

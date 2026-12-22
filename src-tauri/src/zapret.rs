@@ -70,6 +70,12 @@ pub struct ZapretStatus {
     /// первый запуск установит её (одно окно пароля).
     #[serde(default)]
     pub install_needed: bool,
+    /// Сейчас идёт подбор стратегии (тест перебирает стратегии).
+    #[serde(default)]
+    pub testing: bool,
+    /// Текущий шаг подбора для интерфейса («Стратегия 5/21: …»).
+    #[serde(default)]
+    pub test_progress: Option<String>,
 }
 
 // ─── Windows: папка zapret и стратегии general*.bat ─────────────
@@ -176,6 +182,8 @@ pub fn build_status(supported: bool, dir: Option<&str>, saved: Option<&str>, run
         running,
         problem: None,
         install_needed: false,
+        testing: false,
+        test_progress: None,
     };
     let Some(dir) = dir.map(str::trim).filter(|d| !d.is_empty()) else { return st };
     st.dir = Some(dir.to_string());
@@ -250,6 +258,52 @@ pub fn mac_vpn_tunnel(route_text: &str) -> Option<String> {
     let low = iface.to_ascii_lowercase();
     let tun = low.starts_with("utun") || low.starts_with("ppp") || low.starts_with("ipsec");
     (tun || !gateway).then_some(iface)
+}
+
+// ─── Подбор стратегии: разбор отчёта теста ───────────────────
+
+/// Имена стратегий-победителей из отчёта теста ZapretMac: последняя строка
+/// «Лучшая: A, B (36/36)» → ["A", "B"] (при равенстве очков их бывает несколько).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_pick_report(text: &str) -> Result<Vec<String>, String> {
+    let line = text
+        .lines()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix("Лучшая:"))
+        .ok_or_else(|| "В отчёте теста нет итога «Лучшая».".to_string())?
+        .trim();
+    if line.starts_with("не определена") {
+        return Err("Ни одна стратегия не прошла проверки: YouTube и Discord не открылись.".into());
+    }
+    let names = match line.rsplit_once(" (") {
+        Some((names, rest)) if rest.ends_with(')') => names,
+        _ => line,
+    };
+    let list: Vec<String> = names
+        .split(", ")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect();
+    if list.is_empty() {
+        return Err("В отчёте теста не указана лучшая стратегия.".into());
+    }
+    Ok(list)
+}
+
+/// Лучшая стратегия из отчёта по списку ZapretMac (id и имя для человека).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn winner_from_report(pairs: &[(String, String)], report: &str) -> Result<(String, String), String> {
+    let names = parse_pick_report(report)?;
+    for name in &names {
+        if let Some(hit) = pairs
+            .iter()
+            .find(|(id, disp)| disp.eq_ignore_ascii_case(name) || id.eq_ignore_ascii_case(name))
+        {
+            return Ok(hit.clone());
+        }
+    }
+    Err(format!("Тест выбрал {}, но такой стратегии нет в списке ZapretMac.", names.join(", ")))
 }
 
 // ─── Процесс обхода ─────────────────────────────────────────────
@@ -445,6 +499,14 @@ pub fn apply_proxy_exclusions(dir: &Path, proxy_urls: &[String]) -> Result<usize
 // ─── Состояние и запись настроек ────────────────────────────────
 
 fn status_of(s: &crate::settings::Settings) -> ZapretStatus {
+    let mut st = raw_status_of(s);
+    let (testing, test_progress) = pick_progress();
+    st.testing = testing;
+    st.test_progress = test_progress;
+    st
+}
+
+fn raw_status_of(s: &crate::settings::Settings) -> ZapretStatus {
     #[cfg(target_os = "windows")]
     {
         build_status(true, s.zapret_dir.as_deref(), s.zapret_strategy.as_deref(), running())
@@ -457,6 +519,34 @@ fn status_of(s: &crate::settings::Settings) -> ZapretStatus {
     {
         let _ = s;
         build_status(false, None, None, false)
+    }
+}
+
+/// Файл, который пишет идущий подбор стратегии (пока он есть - идёт тест).
+fn pick_progress_path() -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        mac_data_dir().map(|d| d.join("strategy-test-progress"))
+    }
+    #[cfg(target_os = "windows")]
+    {
+        clod_zapret_dir().ok().map(|d| d.join("pick-progress.txt"))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        None
+    }
+}
+
+fn pick_progress() -> (bool, Option<String>) {
+    let Some(path) = pick_progress_path() else { return (false, None) };
+    match std::fs::read_to_string(path) {
+        Ok(text) => {
+            let text = text.trim().to_string();
+            let testing = !text.is_empty();
+            (testing, testing.then_some(text))
+        }
+        Err(_) => (false, None),
     }
 }
 
@@ -847,6 +937,8 @@ fn mac_state(s: &crate::settings::Settings) -> ZapretStatus {
                     .into(),
             ),
             install_needed: false,
+            testing: false,
+            test_progress: None,
         };
     };
     let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
@@ -870,6 +962,8 @@ fn mac_state(s: &crate::settings::Settings) -> ZapretStatus {
         running,
         problem,
         install_needed: mac_installed_payload().is_none(),
+        testing: false,
+        test_progress: None,
     }
 }
 
@@ -1041,6 +1135,236 @@ fn stop_mac() -> Result<ZapretStatus, String> {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     Err("Не удалось остановить utunws. Запустите stop.sh из /Library/Application Support/ZapretMac вручную.".into())
+}
+
+/// Запустить перебор стратегий и выбрать лучшую. Во время теста ZapretStatus
+/// показывает testing и test_progress.
+pub fn pick_best() -> Result<ZapretStatus, String> {
+    #[cfg(target_os = "macos")]
+    {
+        pick_mac()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        pick_win()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Err("Подбор стратегии доступен только в Windows и macOS.".into())
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn id_out(flag: &str) -> Result<String, String> {
+    let out = std::process::Command::new("/usr/bin/id")
+        .arg(flag)
+        .output()
+        .map_err(|e| format!("Не удалось узнать uid/gid пользователя: {e}"))?;
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if out.status.success() && !text.is_empty() {
+        Ok(text)
+    } else {
+        Err("Не удалось узнать uid/gid пользователя.".into())
+    }
+}
+
+/// macOS: штатный тест стратегий ZapretMac (test-strategies.sh) под одним
+/// окном пароля. Он сам гоняет YouTube и Discord по каждой стратегии и пишет
+/// отчёт «strategy-test.txt»; мы применяем лучшую из отчёта.
+#[cfg(target_os = "macos")]
+fn pick_mac() -> Result<ZapretStatus, String> {
+    let s = crate::settings::load();
+    let payload = match mac_find_payload() {
+        Some(p) => p,
+        None => ensure_mac()?,
+    };
+    let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
+    let (current_id, _) = mac_choose(&pairs, s.zapret_strategy.as_deref())
+        .ok_or_else(|| "В ZapretMac нет списка стратегий (strategies.tsv).".to_string())?;
+    let data = mac_data_dir().ok_or_else(|| "Не найдена папка пользователя.".to_string())?;
+    mac_prepare_user_data(&data, &payload, &current_id)?;
+    let proxies = crate::settings::effective_proxies(&s);
+    if let Err(e) = apply_proxy_exclusions(&data, &proxies) {
+        tracing::warn!("zapret: исключения прокси не записались: {e}");
+    }
+    let was_running = running();
+    let uid = id_out("-u")?;
+    let gid = id_out("-g")?;
+    let _ = std::fs::remove_file(data.join("strategy-test-cancel"));
+    let script = payload.join("test-strategies.sh");
+    let shell = format!(
+        "/bin/sh {} {} {} {} {}",
+        sh_single_quote(&script.to_string_lossy()),
+        sh_single_quote(&payload.to_string_lossy()),
+        sh_single_quote(&data.to_string_lossy()),
+        uid,
+        gid
+    );
+    let run = mac_privileged(&shell, "Clod Helper подбирает стратегию обхода.");
+    if let Err(e) = run {
+        let _ = std::fs::remove_file(data.join("strategy-test-progress"));
+        let _ = std::fs::remove_file(data.join("strategy-test-cancel"));
+        return Err(e.replace("ZapretMac:", "Подбор стратегии:"));
+    }
+    let report = std::fs::read_to_string(data.join("strategy-test.txt")).unwrap_or_default();
+    let (id, name) = winner_from_report(&pairs, &report)?;
+    let _ = crate::settings::set_zapret_strategy(name);
+    if let Err(e) = std::fs::write(data.join("selected-strategy"), format!("{id}\n")) {
+        return Err(format!("Не удалось записать стратегию ZapretMac: {e}"));
+    }
+    if was_running {
+        let restart = Path::new(MAC_PAYLOAD).join("restart.sh");
+        mac_run_privileged(&restart, "Clod Helper включает подобранную стратегию.")?;
+        for _ in 0..50 {
+            if running() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+    }
+    Ok(status())
+}
+
+/// Windows: elevated-процесс сам перебирает стратегии, пробует YouTube и
+/// Discord напрямую (мимо прокси) и оставляет лучшую запущенной.
+#[cfg(target_os = "windows")]
+fn pick_win() -> Result<ZapretStatus, String> {
+    let s = crate::settings::load();
+    let dir = match s.zapret_dir.as_deref().map(Path::new).filter(|p| inspect(p).is_ok()) {
+        Some(p) => p.to_path_buf(),
+        None => ensure_win()?,
+    };
+    let strategies = inspect(&dir)?;
+    let progress = clod_zapret_dir()?.join("pick-progress.txt");
+    let _ = std::fs::remove_file(&progress);
+    let request = crate::elevate::Request::ZapretPick {
+        dir: dir.to_string_lossy().to_string(),
+        strategies: strategies.clone(),
+        progress: progress.to_string_lossy().to_string(),
+    };
+    let outcome = crate::elevate::run("zapret-pick", &request)?;
+    let _ = std::fs::remove_file(&progress);
+    if outcome.cancelled {
+        return Err("Запрос прав администратора отклонён.".into());
+    }
+    let result: Option<serde_json::Value> = outcome.result.as_deref().and_then(|r| serde_json::from_str(r).ok());
+    let ok = outcome.success && result.as_ref().is_some_and(|r| r["ok"] == true);
+    if !ok {
+        let detail = result.as_ref().and_then(|r| r["error"].as_str()).filter(|e| !e.is_empty());
+        return Err(match detail {
+            Some(e) => format!("Подбор стратегии: {e}"),
+            None => format!("Не удалось подобрать стратегию ({})", outcome.detail),
+        });
+    }
+    let winner = result.as_ref().and_then(|r| r["strategy"].as_str()).unwrap_or("").trim();
+    let found = strategies
+        .iter()
+        .find(|x| x.eq_ignore_ascii_case(winner))
+        .cloned()
+        .ok_or_else(|| "Тест выбрал неизвестную стратегию.".to_string())?;
+    let _ = crate::settings::set_zapret_strategy(found);
+    Ok(status())
+}
+
+/// В elevated-процессе Windows: перебрать стратегии, проверить YouTube и
+/// Discord без прокси и оставить лучшую запущенной. Прогресс - в progress.
+#[cfg(target_os = "windows")]
+pub fn pick_elevated(dir: &str, strategies: &[String], progress: &str) -> Result<serde_json::Value, String> {
+    let dir = Path::new(dir);
+    let allowed = inspect(dir)?;
+    let list: Vec<String> = strategies
+        .iter()
+        .filter(|s| allowed.iter().any(|a| a.eq_ignore_ascii_case(s)))
+        .cloned()
+        .collect();
+    if list.is_empty() {
+        return Err("В папке zapret нет стратегий.".into());
+    }
+    let _ = stop_elevated();
+    let targets = ["https://www.youtube.com/", "https://discord.com/"];
+    let mut best: Option<(String, usize, u128)> = None;
+    let result = (|| -> Result<String, String> {
+        for (i, strategy) in list.iter().enumerate() {
+            let _ = std::fs::write(progress, format!("Стратегия {}/{}: {}", i + 1, list.len(), strategy));
+            let bat = dir.join(strategy);
+            let status = std::process::Command::new("cmd.exe")
+                .arg("/C")
+                .arg(&bat)
+                .current_dir(dir)
+                .status()
+                .map_err(|e| format!("Не удалось запустить {strategy}: {e}"))?;
+            if !status.success() {
+                continue;
+            }
+            let mut up = false;
+            for _ in 0..30 {
+                if !winws_pids().is_empty() {
+                    up = true;
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(150));
+            }
+            if !up {
+                continue;
+            }
+            let (ok, total_ms) = probe_targets(&targets);
+            let _ = stop_elevated();
+            let better = match &best {
+                None => true,
+                Some((_, best_ok, best_ms)) => ok > *best_ok || (ok == *best_ok && total_ms < *best_ms),
+            };
+            if ok > 0 && better {
+                best = Some((strategy.clone(), ok, total_ms));
+            }
+            if ok == targets.len() {
+                break;
+            }
+        }
+        let (winner, _, _) = best.ok_or_else(|| "Ни одна стратегия не открыла YouTube и Discord.".to_string())?;
+        let bat = dir.join(&winner);
+        let status = std::process::Command::new("cmd.exe")
+            .arg("/C")
+            .arg(&bat)
+            .current_dir(dir)
+            .status()
+            .map_err(|e| format!("Не удалось запустить лучшую стратегию: {e}"))?;
+        if !status.success() {
+            return Err(format!("Лучшая стратегия {winner} не запустилась."));
+        }
+        for _ in 0..30 {
+            if !winws_pids().is_empty() {
+                return Ok(winner);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+        Err(format!("Лучшая стратегия {winner} запустилась, но winws2 не появился."))
+    })();
+    let _ = std::fs::remove_file(progress);
+    result.map(|winner| serde_json::json!({ "strategy": winner }))
+}
+
+/// Проба целей напрямую (без системного прокси): сколько ответили и за сколько.
+#[cfg(target_os = "windows")]
+fn probe_targets(targets: &[&str]) -> (usize, u128) {
+    let Ok(client) = reqwest::blocking::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) clod-helper")
+        .no_proxy()
+        .connect_timeout(std::time::Duration::from_secs(2))
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+    else {
+        return (0, u128::MAX);
+    };
+    let mut ok = 0;
+    let mut total_ms: u128 = 0;
+    for url in targets {
+        let started = std::time::Instant::now();
+        if client.get(*url).send().is_ok() {
+            ok += 1;
+            total_ms += started.elapsed().as_millis();
+        }
+    }
+    (ok, if ok == 0 { u128::MAX } else { total_ms })
 }
 
 #[cfg(test)]
@@ -1244,6 +1568,34 @@ mod tests {
         let root = find_zapret_root(&dir).expect("папка выпуска");
         assert!(inspect(&root).unwrap().iter().any(|s| s == "general.bat"));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pick_report_parses_winner_and_ties() {
+        let report = "2026-12-22 12:00:00\nTLS1.3: yes\n\nStrategy  Score\ngeneral (ALT11) 36/36\n\nЛучшая: general (ALT11) (36/36)\n";
+        assert_eq!(parse_pick_report(report).unwrap(), vec!["general (ALT11)"]);
+
+        // Равные очки: несколько имён через запятую.
+        let tie = "\nЛучшая: general (ALT11), general (ALT2) (35/36)\n";
+        assert_eq!(parse_pick_report(tie).unwrap(), vec!["general (ALT11)", "general (ALT2)"]);
+
+        let none = "\nЛучшая: не определена\n";
+        assert!(parse_pick_report(none).unwrap_err().contains("Ни одна"));
+
+        assert!(parse_pick_report("без итога").is_err());
+    }
+
+    #[test]
+    fn winner_from_report_maps_names_to_ids() {
+        let pairs = parse_mac_strategies(
+            "general\tgeneral\ngeneral-alt11\tgeneral (ALT11)\ngeneral-alt2\tgeneral (ALT2)\n",
+        );
+        let (id, name) = winner_from_report(&pairs, "\nЛучшая: general (ALT11) (36/36)\n").unwrap();
+        assert_eq!((id.as_str(), name.as_str()), ("general-alt11", "general (ALT11)"));
+        // Первое известное из равных по очкам.
+        let (id, _) = winner_from_report(&pairs, "\nЛучшая: незнакомая, general (ALT2) (30/36)\n").unwrap();
+        assert_eq!(id, "general-alt2");
+        assert!(winner_from_report(&pairs, "\nЛучшая: незнакомая (1/36)\n").is_err());
     }
 
     #[test]

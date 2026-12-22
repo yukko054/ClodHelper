@@ -25,6 +25,10 @@ export interface ZapretStatus {
   problem: string | null;
   /** macOS: ZapretMac найден, но служба ещё не установлена - первый запуск установит её. */
   install_needed: boolean;
+  /** Сейчас идёт подбор стратегии (тест перебирает стратегии). */
+  testing: boolean;
+  /** Текущий шаг подбора («Стратегия 5/21: …»). */
+  test_progress: string | null;
 }
 
 /** Папка zapret, стратегии и запущен ли winws2.exe. */
@@ -50,4 +54,9 @@ export async function zapretStart(): Promise<ZapretStatus> {
 /** Остановить обход (winws2.exe). */
 export async function zapretStop(): Promise<ZapretStatus> {
   return invoke<ZapretStatus>("zapret_stop");
+}
+
+/** Подобрать лучшую стратегию перебором (окно прав администратора). */
+export async function zapretPick(): Promise<ZapretStatus> {
+  return invoke<ZapretStatus>("zapret_pick");
 }

@@ -10,7 +10,7 @@
 <!--
   Стенд интерфейса без Tauri: подставной бэкенд с реалистичными данными.
   npm run mock → http://localhost:1420/mock.html (в vite build не входит).
-  ?still - без анимаций (для снимков), ?platform=win - интерфейс Windows (?zapretbad / ?zapretfail - обход блокировок с ошибкой);
+  ?still - без анимаций (для снимков), ?platform=win - интерфейс Windows (?zapretbad / ?zapretfail - обход блокировок с ошибкой; ?pickslow - подбор 3 с; ?zapretpickfail - подбор не нашёл);
   (?platform=linux - Linux: данные как у Mac, браузер называет себя Linux),
   ?fresh - первый запуск: моста ещё нет, открывается мастер (?wizfail -
   проверка через мост не прошла, как в жизни: установка доходит до конца, шаг выбора
@@ -58,8 +58,7 @@
   Как в программе, отключённая программа (?off) строке браузера не мешает: мастер запускает мост раньше,
   чем включает выбранное.
   ?claudeerr - Claude Desktop не подключился (=long - самая длинная причина, =bare - причины нет).
-  window.__winSecurity - вызовы open_windows_security; ?loginapproval (macOS) - автозапуск ждёт
-  разрешения в «Объектах входа», window.__loginItems - вызовы open_login_items.
+  window.__winSecurity - вызовы open_windows_security; ?loginapproval (macOS) - автозапуск ждёт разрешения в «Объектах входа», window.__loginItems - вызовы open_login_items.
   ?whatsnew - окно «Что нового» после обновления; ?autooffer - затем
   предложение включить автообновление (установка до этой функции).
   ?noticebanner - обычная установка, автообновление уже отвечено, переключатели ещё не показывали
@@ -2021,6 +2020,7 @@
         return { host, route: "direct", reason: "not_listed" };
       }
       // Обход блокировок (zapret-discord-youtube): ?zapretbad - папка не подходит, ?zapretfail - включение падает.
+      if (cmd === "zapret_pick") { if (params.has("zapretpickfail")) throw "Ни одна стратегия не прошла проверки: YouTube и Discord не открылись."; if (!zapret.available) throw "Zapret ещё не установлен."; const zm = params.has("pickslow") ? 1500 : 60; zapret.testing = true; zapret.test_progress = "Стратегия 1/2: general (SIMPLE FAKE)"; await wait(zm); zapret.test_progress = "Стратегия 2/2: general (ALT11)"; await wait(zm); zapret.testing = false; zapret.test_progress = null; zapret.strategy = win ? "general (ALT11).bat" : "general (ALT11)"; return structuredClone(zapret); }
       if (cmd === "zapret_status") return structuredClone(zapret);
       if (cmd === "zapret_set_dir") {
         zapret = args.path && !params.has("zapretbad") ? { ...zapret, dir: args.path, available: true, install_needed: false, problem: null, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat" } : { ...zapret, dir: null, available: false, install_needed: false, problem: args.path ? "В папке нет bin\\winws2.exe." : null, strategies: [], strategy: null };

@@ -40,3 +40,12 @@ pub async fn zapret_stop() -> Result<ZapretStatus, String> {
         .await
         .map_err(|e| format!("Внутренняя ошибка: {e}"))?
 }
+
+/// Подобрать рабочую стратегию перебором (одно окно прав администратора).
+/// Пока идёт тест, zapret_status отдаёт testing и test_progress.
+#[tauri::command]
+pub async fn zapret_pick() -> Result<ZapretStatus, String> {
+    tokio::task::spawn_blocking(crate::zapret::pick_best)
+        .await
+        .map_err(|e| format!("Внутренняя ошибка: {e}"))?
+}
