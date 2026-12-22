@@ -1502,10 +1502,12 @@ pub fn set_killswitch(enabled: bool) -> Result<Settings, String> {
 /// явному выбору: без него переменные HTTP(S)_PROXY уводили в прокси и игры
 /// (Unreal Engine читает их), а сервисам хватает умного режима.
 pub fn route_mode(s: &Settings) -> &'static str {
-    if s.route_mode.as_deref() == Some("smart") {
-        "smart"
-    } else {
+    // По умолчанию через VPN идут все AI-сервисы и выбранные сайты,
+    // остальное напрямую. «Всё через прокси» - только явный выбор.
+    if s.route_mode.as_deref() == Some("all") {
         "all"
+    } else {
+        "smart"
     }
 }
 

@@ -105,6 +105,13 @@ pub async fn bridge_set_route_mode(mode: String) -> Result<(), String> {
     tokio::task::spawn_blocking(shim::restart)
         .await
         .map_err(|e| format!("Внутренняя ошибка: {e}"))??;
+    // Сменить режим можно в любой момент: PAC-адрес тоже должен обновиться
+    // (all=1 в «всё через прокси», без него - только AI и сайты).
+    if settings::load().system_pac {
+        tokio::task::spawn_blocking(crate::system_pac::enable)
+            .await
+            .map_err(|e| format!("Внутренняя ошибка: {e}"))??;
+    }
     Ok(())
 }
 

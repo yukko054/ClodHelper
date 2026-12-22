@@ -149,7 +149,11 @@ pub fn cli_mode() -> Option<i32> {
 /// трафик через мост»: новых пользователей не нужно настраивать вручную.
 fn auto_all_via_bridge() {
     let s = settings::load();
-    if restore::is_off() || settings::route_mode(&s) != "all" || settings::effective_proxies(&s).is_empty() {
+    if restore::is_off() || settings::effective_proxies(&s).is_empty() {
+        return;
+    }
+    // Уже настроено или человек сам менял тумблеры - его выбор не трогаем.
+    if s.system_pac || s.proxy_env_ours {
         return;
     }
     if system_pac::status().supported {

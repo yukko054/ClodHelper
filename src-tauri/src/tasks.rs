@@ -1747,14 +1747,15 @@ mod route_mode_tests {
     #[test]
     fn empty_mode_means_only_services() {
         let mut s = crate::settings::Settings::default();
-        // Relab VPN по умолчанию ведёт через прокси весь трафик.
-        assert_eq!(rules_json(&s)["mode"], "all");
-        s.route_mode = Some("smart".into());
+        // Relab VPN: по умолчанию через VPN идут все AI-сервисы и сайты,
+        // остальное напрямую; «всё через прокси» - явный выбор.
         assert_eq!(rules_json(&s)["mode"], "smart");
         s.route_mode = Some("all".into());
         assert_eq!(rules_json(&s)["mode"], "all");
+        s.route_mode = Some("smart".into());
+        assert_eq!(rules_json(&s)["mode"], "smart");
         s.route_mode = Some("что-то странное".into());
-        assert_eq!(rules_json(&s)["mode"], "all");
+        assert_eq!(rules_json(&s)["mode"], "smart");
     }
 
     /// Правила помечены списком прокси моста (пул, затем резервы): мост на
