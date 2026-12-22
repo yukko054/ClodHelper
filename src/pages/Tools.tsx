@@ -39,9 +39,9 @@ import { playWipeSound, unlockWipeSound } from "../lib/wipeSound";
 import { isMac, isLinux, isWindows } from "../lib/platform";
 import { cn } from "../lib/cn";
 import { ZapretCard } from "../components/ZapretCard";
+import { OwnProxyCard } from "../components/OwnProxyCard";
 import { useUiActive } from "../lib/uiLive";
 import type { ChatsArchive, WipeGroup, WipeResult, WipeScan } from "../lib/types";
-
 /** Имя файла из полного пути (Windows и macOS). */
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
@@ -1160,7 +1160,6 @@ function ClodScanCard() {
     </motion.section>
   );
 }
-
 /* Инструменты: разовые действия вне моста: очистка Claude, архив чатов, обход блокировок. */
 export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
   return (
@@ -1180,6 +1179,7 @@ export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
         <ChatsArchiveCard />
         <ClodScanCard />
         <ZapretCard />
+        <OwnProxyCard />
       </div>
     </motion.div>
   );
