@@ -83,7 +83,7 @@ function trafficStatus(t: AppTraffic | undefined, idle: string): RowStatus {
   их настройка - та же кнопка «Подключить», а не отдельные панели.
   Claude Desktop в списке нет - ниже раздел «Терминал» (режим Claude Code).
   Под тонкой линией, тише - «Есть на компьютере»: найденные программы,
-  которые Clod Helper сам в список не добавляет. «Добавить» у каждой - тот
+  которые Relab VPN сам в список не добавляет. «Добавить» у каждой - тот
   же путь, что строка мастера (lib/addApp). Своя программа - кнопкой «Своя
   программа» вверху; нашлась там встроенная - добавляется тем же путём.
   macOS и Windows - одна логика: соединения считаются по lsof / netstat.
@@ -403,7 +403,7 @@ export function Apps({ focus }: { focus?: { id: string; n: number } | null }) {
       }
       if (policy && !policy.configured) {
         if (policy.conflict) {
-          return { status: { tone: "warn", text: "У Claude Desktop свой прокси, Clod Helper его не трогает" }, action: null, menu };
+          return { status: { tone: "warn", text: "У Claude Desktop свой прокси, Relab VPN его не трогает" }, action: null, menu };
         }
         return {
           status: { tone: "warn", text: "Прокси Claude не настроен" },

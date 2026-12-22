@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Clod Helper",
+  "productName": "Relab VPN",
   "version": "1.1.0",
   "identifier": "ru.iimperium.clodhelper",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Clod Helper",
+        "title": "Relab VPN",
         "width": 700,
         "height": 580,
         "minWidth": 600,
@@ -29,7 +29,7 @@
       },
       {
         "label": "tray",
-        "title": "Clod Helper",
+        "title": "Relab VPN",
         "url": "index.html?view=tray",
         "width": 332,
         "height": 460,
@@ -47,20 +47,26 @@
       "csp": null,
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPCACHE/media/*"]
+        "scope": [
+          "$APPCACHE/media/*"
+        ]
       }
     }
   },
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["clodhelper"]
+        "schemes": [
+          "clodhelper"
+        ]
       }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -75,7 +81,7 @@
     "copyright": "Copyright (c) 2026 iimperium",
     "category": "DeveloperTool",
     "shortDescription": "Прокси для Claude Code, Claude Desktop и Cursor IDE",
-    "longDescription": "Clod Helper - программа, которая настраивает Claude Code, Claude Desktop, Codex и другие приложения на работу через ваш прокси.",
+    "longDescription": "Relab VPN - программа, которая настраивает Claude Code, Claude Desktop, Codex и другие приложения на работу через ваш прокси.",
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper"
@@ -85,7 +91,9 @@
         "installerHooks": "windows/hooks.nsh",
         "installMode": "currentUser",
         "displayLanguageSelector": false,
-        "languages": ["Russian"]
+        "languages": [
+          "Russian"
+        ]
       }
     }
   }

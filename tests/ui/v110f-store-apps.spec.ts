@@ -144,7 +144,7 @@ test("WhatsApp из поиска: чужая настройка - понятны
   await search(page, "whats");
   await option(page, "WhatsApp").getByRole("button").click();
   await expect(
-    page.getByText("Другая программа уже задала WhatsApp свою настройку. Clod Helper её не трогает, поэтому прокси не включится"),
+    page.getByText("Другая программа уже задала WhatsApp свою настройку. Relab VPN её не трогает, поэтому прокси не включится"),
   ).toBeVisible();
   await expect(row(page)).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -254,7 +254,7 @@ test("чужая настройка и переменная Windows: прокс�
   await expect(row(page).getByRole("button", { name: "Разрешить" })).toHaveCount(0);
   let d = await settings(page);
   await expect(d.getByTestId("store-conflict")).toHaveText(
-    "Другая программа уже задала WhatsApp свою настройку. Clod Helper её не трогает, поэтому прокси не включится",
+    "Другая программа уже задала WhatsApp свою настройку. Relab VPN её не трогает, поэтому прокси не включится",
   );
   await expect(d.getByRole("button", { name: "Разрешить" })).toHaveCount(0);
   await expect(d.getByRole("button", { name: /^Перезапустить/ })).toHaveCount(0);
@@ -264,7 +264,7 @@ test("чужая настройка и переменная Windows: прокс�
   await expect(row(page)).toContainText("Мешает настройка Windows");
   d = await settings(page);
   await expect(d.getByTestId("store-conflict")).toHaveText(
-    "В Windows задана настройка, которая перебивает прокси для WhatsApp. Clod Helper её не трогает",
+    "В Windows задана настройка, которая перебивает прокси для WhatsApp. Relab VPN её не трогает",
   );
   expect(errors).toEqual([]);
 });

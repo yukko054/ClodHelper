@@ -242,7 +242,7 @@ export function Overview({ onOpenProxies, onNavigate, onOpenApps, onOpenRouteSet
   const running = status?.running ?? false;
   // Пауза с таймером: когда мост включится сам (состояние общее, в StatusProvider).
   const { paused, at: pauseAt, overdue: pauseOverdue } = pause;
-  // Программа отключена («Отключить Clod Helper»): мост стоит намеренно, это
+  // Программа отключена («Отключить Relab VPN»): мост стоит намеренно, это
   // не авария - спокойный индикатор и без «Запустить». Одно «Запустить»
   // вернуло бы только мост (и сняло бы отметку), а терминал и Claude Desktop
   // так и шли бы напрямую без подсказки. Включают снова мастером - кнопкой
@@ -487,7 +487,7 @@ export function Overview({ onOpenProxies, onNavigate, onOpenApps, onOpenRouteSet
               : running
                 ? "Мост активен"
                 : off
-                  ? "Clod Helper отключён"
+                  ? "Relab VPN отключён"
                   : paused
                   ? pauseOverdue
                     ? "Пауза кончилась"

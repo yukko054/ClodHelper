@@ -28,7 +28,7 @@ test("трей: ряд запуска - Claude первым, три значка
     "Открыть Claude Desktop через мост",
     "Открыть VS Code через мост",
     "Открыть ChatGPT Codex через мост",
-    "Все приложения - открыть Clod Helper",
+    "Все приложения - открыть Relab VPN",
   ]);
   // Слово «Терминал» в трее не нужно (app.spec).
   await expect(page.getByText("Терминал")).toHaveCount(0);
@@ -121,7 +121,7 @@ test("трей: длинные имена не из таблицы - перво�
 test("трей: список приложений обновляется при показе окна", async ({ page }) => {
   const errors = await open(page);
   const row = page.getByTestId("tray-launch");
-  await expect(row.getByRole("button", { name: "Все приложения - открыть Clod Helper" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Все приложения - открыть Relab VPN" })).toBeVisible();
   await page.evaluate(() => {
     const w = window as unknown as { __mockApps: { id: string; installed: boolean }[] };
     w.__mockApps.find((a) => a.id === "telegram")!.installed = false;

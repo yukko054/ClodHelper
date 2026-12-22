@@ -66,8 +66,8 @@ export interface ChoiceFacts {
 
 export const ALREADY = "Уже идёт через прокси";
 const BROWSER_LATER = "Браузер не подключён. Включить можно в «Сайтах»";
-/** Программа закрыта: Clod Helper откроет её через прокси. */
-export const OPEN_FROM_APP = "Открывайте из Clod Helper - пойдёт через прокси";
+/** Программа закрыта: Relab VPN откроет её через прокси. */
+export const OPEN_FROM_APP = "Открывайте из Relab VPN - пойдёт через прокси";
 /** Claude Desktop настроен раньше, но открыт до настройки и идёт напрямую. */
 const CLAUDE_EARLY = "Открыт до настройки, перезапустится";
 
@@ -133,7 +133,7 @@ export function buildChoices(f: ChoiceFacts): Choice[] {
               name: "Claude Desktop",
               location: claude.location,
               state: "blocked",
-              line: "У Claude Desktop свой прокси, Clod Helper его не трогает",
+              line: "У Claude Desktop свой прокси, Relab VPN его не трогает",
             }
           : {
               id: CLAUDE_ID,
@@ -156,7 +156,7 @@ export function buildChoices(f: ChoiceFacts): Choice[] {
             name: TERMINAL_NAME,
             glyph: "terminal",
             state: "blocked",
-            line: "В системе свои переменные прокси, Clod Helper их не трогает",
+            line: "В системе свои переменные прокси, Relab VPN их не трогает",
           }
         : {
           id: TERMINAL_ID,
@@ -200,7 +200,7 @@ export function buildChoices(f: ChoiceFacts): Choice[] {
     const t = traffic(id);
     const running = !!t?.running;
     out.push(
-      // Уже идёт через мост (открыли из Clod Helper) - включать и перезапускать незачем.
+      // Уже идёт через мост (открыли из Relab VPN) - включать и перезапускать незачем.
       through(t)
         ? { id, name: a.name, location: a.location, state: "on", line: ALREADY }
         : {

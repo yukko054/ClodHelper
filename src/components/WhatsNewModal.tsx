@@ -95,7 +95,7 @@ export function WhatsNewModal({
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.25, duration: 0.3 }}
                 >
-                  <div className="text-[17px] font-semibold tracking-[-0.01em] text-vb-fg">Clod Helper обновлён</div>
+                  <div className="text-[17px] font-semibold tracking-[-0.01em] text-vb-fg">Relab VPN обновлён</div>
                   <span className="mt-1.5 inline-block rounded-full border border-vb-emerald/40 bg-vb-emerald/10 px-2.5 py-0.5 font-mono text-[12px] text-vb-emerald">
                     v{version}
                   </span>
@@ -110,7 +110,7 @@ export function WhatsNewModal({
                   transition={{ delay: 0.25, duration: 0.3 }}
                 >
                   <div className="mt-4 text-[18px] font-semibold tracking-[-0.01em] text-vb-fg">
-                    Clod Helper обновлён
+                    Relab VPN обновлён
                   </div>
                   <span className="mt-2 inline-block rounded-full border border-vb-emerald/40 bg-vb-emerald/10 px-2.5 py-0.5 font-mono text-[12px] text-vb-emerald">
                     v{version}

@@ -102,7 +102,7 @@ function afterOff(removed: RestorePart[], shortcuts: boolean, allRemoved: boolea
 let lastReport: RestoreReport | null = null;
 
 /*
-  «Настройки» - «Отключить Clod Helper и вернуть как было». Снимает прокси и
+  «Настройки» - «Отключить Relab VPN и вернуть как было». Снимает прокси и
   защиту, которые программа ставила в систему (политика Claude Desktop,
   защита от утечек, браузеры, переменные прокси, «Сайты во всех браузерах»,
   открытие при входе, мост и его автозапуск). Сначала строка становится
@@ -217,7 +217,7 @@ export function RestoreCard({ onDone }: { onDone?: () => void }) {
                 ask={
                   confirm && (
                     <ConfirmRow
-                      text="Отключить Clod Helper?"
+                      text="Отключить Relab VPN?"
                       note={`Всё пойдёт напрямую.${isMac ? " macOS может спросить пароль" : isLinux ? "" : " Windows может спросить разрешение администратора"}`}
                       wrap
                       confirmLabel="Отключить"
@@ -230,7 +230,7 @@ export function RestoreCard({ onDone }: { onDone?: () => void }) {
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <div className="text-[13px] text-vb-fg">Отключить Clod Helper</div>
+                    <div className="text-[13px] text-vb-fg">Отключить Relab VPN</div>
                     <div className="text-[12px] leading-snug text-vb-silver-faint">
                       Снимет настройки прокси и защиту, которые программа ставила в систему. Список прокси и сайтов в ней
                       останется
@@ -266,7 +266,7 @@ function OffNote({ state, busy, onAgain }: { state: RestoreState; busy: boolean;
   return (
     <div>
       <p className="text-[13px] text-vb-fg">
-        Clod Helper отключён{when ? ` с ${when}` : ""}
+        Relab VPN отключён{when ? ` с ${when}` : ""}
         {left.length ? ", но не всё снято" : ""}
       </p>
       <p className="mt-0.5 text-[12px] leading-snug text-vb-silver-faint">
@@ -325,10 +325,10 @@ function Result({
     head = "Не всё снялось, отключение остановлено";
     tone = "loss";
   } else if (failed.length || report.error) {
-    head = "Clod Helper отключён, но не всё снято";
+    head = "Relab VPN отключён, но не всё снято";
     tone = "warn";
   } else {
-    head = "Clod Helper отключён";
+    head = "Relab VPN отключён";
     tone = "ok";
   }
 

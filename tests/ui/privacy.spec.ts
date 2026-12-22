@@ -34,8 +34,8 @@ test("мастер: три переключателя в листе, включ�
   await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
   await page.getByRole("button", { name: "Дальше" }).click();
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeFocused();
   // Переключатели - в листе за строкой «Автообновление и отчёты».
   await page.getByRole("button", { name: "Автообновление и отчёты" }).click();
   for (const n of ["Обновлять автоматически", "Отправлять отчёты об ошибках", "Отправлять анонимную статистику"]) {
@@ -68,7 +68,7 @@ test("настройки: группы по порядку, обновление
   await expect(card.getByRole("switch")).toHaveCount(0);
   await more.click();
   await expect(card.getByRole("switch", { name: "Обновлять автоматически" })).toBeVisible();
-  await expect(card.getByText(/Clod Helper v.+ · мост v/)).toBeVisible();
+  await expect(card.getByText(/Relab VPN v.+ · мост v/)).toBeVisible();
   // Запуск: обе строки в одном блоке.
   const start = page.getByRole("region", { name: "Запуск" });
   await expect(start.getByText("Открывать при входе")).toBeVisible();
@@ -142,7 +142,7 @@ test("предложение для обновившихся: строка пр�
   await page.setViewportSize({ width: 700, height: 580 });
   // Без параметров стенда: ?whatsnew&autooffer показывает строку со ссылкой.
   await page.goto("/mock.html?still&whatsnew&autooffer&platform=win");
-  await expect(page.getByText("Clod Helper обновлён")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Relab VPN обновлён")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Отлично" }).click();
   const dialog = page.getByRole("dialog", { name: "Автообновление. Включить?" });
   await expect(dialog).toBeVisible({ timeout: 20_000 });
@@ -183,7 +183,7 @@ for (const [w, h] of [
     await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
     await page.getByRole("button", { name: "Дальше" }).click();
     await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
     const peek = page.getByRole("button", { name: "Автообновление и отчёты" });
     await expect(peek).toBeInViewport({ ratio: 1 });
     await peek.click();
@@ -193,7 +193,7 @@ for (const [w, h] of [
     for (const n of ["Обновлять автоматически", "Отправлять отчёты об ошибках", "Отправлять анонимную статистику"]) {
       await expect(sheet.getByRole("switch", { name: n })).toBeInViewport({ ratio: 1 });
     }
-    const open = page.getByRole("button", { name: "Открыть Clod Helper" });
+    const open = page.getByRole("button", { name: "Открыть Relab VPN" });
     await expect(open).toBeInViewport({ ratio: 1 });
     // Лист растёт вверх от строки и ничего не сдвигает: прокрутки нет, кнопка на месте.
     await page.waitForTimeout(400);
@@ -240,13 +240,13 @@ test("мастер: первые шаги не пишут переключате
   await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
   await page.getByRole("button", { name: "Дальше" }).click();
   await expect(page.getByRole("heading", { name: "Что пустить через прокси" })).toBeVisible();
-  await expect(page.getByText("Настраиваю Clod Helper…")).toBeVisible();
+  await expect(page.getByText("Настраиваю Relab VPN…")).toBeVisible();
   expect(await writes(page)).toEqual([]);
   expect(await noticeSeen(page)).toBe(false);
   await page.waitForFunction(() => typeof (window as unknown as { __wizRelease?: () => void }).__wizRelease === "function");
   await page.evaluate(() => (window as unknown as { __wizRelease: () => void }).__wizRelease());
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => noticeSeen(page)).toBe(true);
   expect((await writes(page)).map((w) => w.key).sort()).toEqual(["auto_update", "crash_reports", "usage_stats"]);
   // Выбор человека пишется при каждом щелчке.
@@ -352,7 +352,7 @@ test("скрытое окно: «Готово» мастера ничего не
   await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
   await page.getByRole("button", { name: "Дальше" }).click();
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(2500);
   expect(await writes(page)).toEqual([]);
   expect(await noticeSeen(page)).toBe(false);
@@ -366,7 +366,7 @@ test("мастер не перезаписывает выбор, который 
   await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
   await page.getByRole("button", { name: "Дальше" }).click();
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 15_000 });
   // Сводка в свёрнутом виде говорит правду: отчёты включены, статистика - нет.
   const peek = page.getByRole("button", { name: "Автообновление и отчёты" });
   await expect(peek).toHaveAccessibleDescription("обновляется сама, отчёты отправляются");

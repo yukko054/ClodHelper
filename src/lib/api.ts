@@ -643,7 +643,7 @@ export function browserPolicySet(id: string, enable: boolean): Promise<BrowserPo
   return invoke<BrowserPolicyStatus>("browser_policy_set", { id, enable });
 }
 
-/** Новая версия Clod Helper (null - уже последняя). */
+/** Новая версия Relab VPN (null - уже последняя). */
 export function updateCheck(): Promise<UpdateInfo | null> {
   return invoke<UpdateInfo | null>("update_check");
 }

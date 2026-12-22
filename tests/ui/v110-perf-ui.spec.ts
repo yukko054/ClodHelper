@@ -158,7 +158,7 @@ test("орб: пульс загрузки - CSS-петля, после цикл�
 
 test("окно обновления: волны и свечение - CSS-петли, после закрытий окна в покое кадров нет", async ({ page }) => {
   const errors = await open(page, "nowinter");
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   for (let i = 0; i < 5; i++) {
     await page.getByRole("button", { name: "Обновить", exact: true }).click();
     await expect(dialog).toBeVisible();
@@ -185,7 +185,7 @@ test("окно обновления при «уменьшить движение
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await open(page, "nowinter");
   await page.getByRole("button", { name: "Обновить", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await expect(dialog).toBeVisible();
   expect(await cssAnimations(page, "update-wave")).toEqual([]);
   const waves = dialog.locator(".update-wave");

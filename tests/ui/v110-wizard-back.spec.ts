@@ -60,7 +60,7 @@ test("пока дописываются запасные, «Назад» дос�
   await expect(page.getByRole("heading", { name: "Что пустить через прокси" })).toBeVisible({ timeout: 10_000 });
   // Установка с записью запасных идёт - «Назад» доступна, и шаг прокси держится,
   // когда установка кончится.
-  await expect(page.getByText("Настраиваю Clod Helper…")).toBeVisible();
+  await expect(page.getByText("Настраиваю Relab VPN…")).toBeVisible();
   await page.getByRole("button", { name: "Назад" }).click();
   await expect(page.getByRole("heading", { name: "Вставьте прокси" })).toBeVisible();
   await page.waitForTimeout(2500);
@@ -123,16 +123,16 @@ test("«Включить снова» после мастера: в поле п�
   await page.getByLabel("Строка прокси").fill(`${PROXY} ${SPARE} 1.2.3.6:8000:u3:p3`);
   await page.getByRole("button", { name: "Дальше" }).click();
   await skip(page);
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 15_000 });
   const installed = await page.evaluate(() => (window as unknown as W).__wizInstalls![0]);
   // Как настоящая установка: адрес основного - в настройках.
   await page.evaluate((u) => ((window as unknown as W).__R.settings_get = { proxy_url: u }), installed);
-  await page.getByRole("button", { name: "Открыть Clod Helper" }).click();
+  await page.getByRole("button", { name: "Открыть Relab VPN" }).click();
   await page.getByRole("tab", { name: "Настройки" }).click({ timeout: 20_000 });
   const card = page.getByRole("region", { name: "Вернуть как было" });
   await card.getByRole("button", { name: "Отключить" }).click();
   await card.getByRole("group", { name: "Подтверждение" }).getByRole("button", { name: "Отключить" }).click();
-  await page.getByRole("region", { name: "Clod Helper отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 15_000 });
+  await page.getByRole("region", { name: "Relab VPN отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Вставьте прокси" })).toBeVisible();
   await expect(page.getByLabel("Строка прокси")).toHaveValue(installed);
   await expect(page.getByRole("checkbox", { name: /как запасн/ })).toHaveCount(0);

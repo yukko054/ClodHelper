@@ -40,7 +40,7 @@ export interface PoolRow {
   open: boolean;
   /** Ждёт подтверждения удаления: вопрос и что случится (proxyDeleteAsk). */
   confirm?: { text: string; note: string; full?: string };
-  /** Куплен в магазине Clod Helper: срок («до 15 декабря») и истёк ли он. */
+  /** Куплен в магазине Relab VPN: срок («до 15 декабря») и истёк ли он. */
   shop?: { until: string | null; expired: boolean };
   /** Предупреждение о поломке скрыто (на «Обзоре» кнопкой «Скрыть»). */
   muted?: boolean;

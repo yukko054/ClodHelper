@@ -90,7 +90,7 @@ for (const [kind, why] of [
     await expect(row(page)).toContainText(why);
     await expect(browserSwitch(page)).toBeDisabled();
     await page.getByRole("button", { name: "Пропустить" }).click();
-    await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
     expect(await enables(page)).toEqual([]);
   });
 }
@@ -131,7 +131,7 @@ test("клавиатура: пробел включает строку, Enter н
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Всё работает" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeFocused();
   expect(await enables(page)).toEqual(["all"]);
 });
 
@@ -155,7 +155,7 @@ test("«Включить снова»: «Отмена» на шаге прокс
   await page.setViewportSize({ width: 760, height: 640 });
   await page.goto("/mock.html?still&platform=win&off");
   await page.getByRole("tab", { name: "Настройки" }).click({ timeout: 20_000 });
-  const banner = page.getByRole("region", { name: "Clod Helper отключён" });
+  const banner = page.getByRole("region", { name: "Relab VPN отключён" });
   await expect(banner).toBeVisible();
   const before = await page.evaluate(() => (window as unknown as W).__invokes!.length);
 
@@ -166,7 +166,7 @@ test("«Включить снова»: «Отмена» на шаге прокс
 
   // Назад туда, откуда открыли, программа так и отключена.
   await expect(page.getByRole("tab", { name: "Настройки" })).toHaveAttribute("aria-selected", "true");
-  await expect(banner.getByText("Clod Helper отключён и ничего не меняет в системе")).toBeVisible();
+  await expect(banner.getByText("Relab VPN отключён и ничего не меняет в системе")).toBeVisible();
   await expect(banner.getByRole("button", { name: "Включить снова" })).toBeVisible();
   const calls = await page.evaluate((n) => (window as unknown as W).__invokes!.slice(n), before);
   // Чтение (…_get, …_status) можно, менять - ничего.
@@ -189,7 +189,7 @@ test("«Отмена» только у мастера из отключённо�
 test("«Включить снова», затем ссылка на купленный прокси: прокси в поле, «Отмены» больше нет", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 580 });
   await page.goto("/mock.html?still&platform=win&off");
-  await page.getByRole("region", { name: "Clod Helper отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
+  await page.getByRole("region", { name: "Relab VPN отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Отмена", exact: true })).toBeVisible();
   await page.evaluate(() => (window as unknown as { __shopLink: () => void }).__shopLink());
   const d = page.getByRole("dialog", { name: "Добавить купленный прокси?" });
@@ -202,7 +202,7 @@ test("«Включить снова», затем ссылка на куплен
 test("отключили и включили снова: браузер спрашивают, а не включают сами", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 580 });
   await page.goto("/mock.html?still&platform=win&off");
-  await page.getByRole("region", { name: "Clod Helper отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
+  await page.getByRole("region", { name: "Relab VPN отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
   await page.getByRole("button", { name: "Дальше" }).click();
   await expect(row(page)).toContainText("claude.ai и chatgpt.com пойдут через прокси", { timeout: 15_000 });
   await expect(browserSwitch(page)).toHaveAttribute("aria-checked", "false");
@@ -212,6 +212,6 @@ test("отключили и включили снова: браузер спра
   await expect(page.getByRole("heading", { name: /Всё работает|Почти готово/ })).toBeVisible({ timeout: 15_000 });
   expect(await enables(page)).toEqual(["all"]);
   // Мастер прошли - «Отмены» больше нет: программа включена.
-  await page.getByRole("button", { name: "Открыть Clod Helper" }).click();
-  await expect(page.getByRole("region", { name: "Clod Helper отключён" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Открыть Relab VPN" }).click();
+  await expect(page.getByRole("region", { name: "Relab VPN отключён" })).toHaveCount(0);
 });

@@ -71,13 +71,13 @@ test("Windows: блок виден, «Закрепить значок» вызы
   expect(errors).toEqual([]);
 });
 
-test("Windows: ?pinfail - «Не вышло» и ручной способ, фокус на «Открыть Clod Helper»", async ({ page }) => {
+test("Windows: ?pinfail - «Не вышло» и ручной способ, фокус на «Открыть Relab VPN»", async ({ page }) => {
   const errors = collectErrors(page);
   await toDone(page, "&platform=win&pinfail");
   await page.getByRole("button", { name: "Закрепить значок" }).click();
   await expect(page.getByText("Не вышло. Перетащите значок из-под")).toBeVisible();
   await expect(page.getByRole("button", { name: "Закрепить значок" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeFocused();
   expect(await pinned(page)).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -89,7 +89,7 @@ test("Windows: ?pinmissing - команды нет, без «Не вышло», 
   await expect(page.getByText("Если значка не видно, перетащите его из-под")).toBeVisible();
   await expect(page.getByText("Не вышло")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Закрепить значок" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeFocused();
   await page.screenshot({ path: "test-results/wizard-tray-nocmd.png" });
   expect(await pinned(page)).toBe(false);
   expect(errors).toEqual([]);
@@ -101,7 +101,7 @@ test("macOS: без кнопки, текст про строку меню, зн�
   await expect(page.getByText("В строке меню:")).toBeVisible();
   await expect(page.getByText("может спрятаться")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Закрепить значок" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeVisible();
   await imagesLoaded(page, '[role="list"][aria-label="Цвет значка"] img', 3);
   await page.screenshot({ path: "test-results/wizard-tray-mac.png" });
   expect(errors).toEqual([]);
@@ -233,7 +233,7 @@ test("мастер: ошибка установки видна целиком н
   await input.press("Enter");
   const plate = page.getByRole("alert").filter({ hasText: "не хватает прав" });
   await expect(plate).toBeVisible({ timeout: 15_000 });
-  await expect(plate.getByText("проверьте его журнал, разрешите Clod Helper")).toBeVisible();
+  await expect(plate.getByText("проверьте его журнал, разрешите Relab VPN")).toBeVisible();
   await expect(plate.getByRole("button", { name: "Безопасность Windows" })).toBeVisible();
   await page.waitForTimeout(300);
   const ok = await page.evaluate(() => {

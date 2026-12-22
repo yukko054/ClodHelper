@@ -194,7 +194,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
     try {
       applyScopeState(await sitesScopeSet(true, [...draft]));
       setPac(await systemPacStatus().catch(() => null));
-      setNote("Готово. Перезапустите выбранные браузеры, остальные работают без Clod Helper", true);
+      setNote("Готово. Перезапустите выбранные браузеры, остальные работают без Relab VPN", true);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -392,7 +392,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
   const sitesBrowsers = status?.browsers.filter((b) => b.mode === "sites") ?? [];
   // Сайты работают, если стоит системный PAC или браузер закреплён в режиме
   // «Только сайты». Браузер «весь трафик» в счёт не идёт: он ходит через
-  // мост, только когда открыт через Clod Helper.
+  // мост, только когда открыт через Relab VPN.
   // Включённую «Во всех браузерах» сбросила другая программа (VPN, клиент прокси).
   const pacReset = !!pac?.supported && pac.enabled && !pac.active && !!sites?.some((x) => x.enabled);
   const notWired =
@@ -815,7 +815,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
             {!pac.enabled && pac.foreign && (
               <p className="px-4 py-2.5 text-[11px] leading-snug text-vb-warn">
                 {pac.foreign.startsWith("прокси ")
-                  ? `В ${osName} уже задан ${pac.foreign}. Сайты из списка пойдут через Clod Helper, остальные - через него, как раньше. Выключение вернёт всё как было`
+                  ? `В ${osName} уже задан ${pac.foreign}. Сайты из списка пойдут через Relab VPN, остальные - через него, как раньше. Выключение вернёт всё как было`
                   : `В ${osName} уже задан ${pac.foreign}. Включение заменит его, выключение - вернёт как было`}
               </p>
             )}
@@ -878,7 +878,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
                                 ? "Весь трафик через мост - настроено в «Приложениях»"
                                 : b.state === "conflict"
                                   ? b.conflict ?? "Чужая политика прокси"
-                                  : "Без Clod Helper"}
+                                  : "Без Relab VPN"}
                           </span>
                         </span>
                       </button>
@@ -888,7 +888,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
               </div>
               <div className="mt-2 flex items-start justify-between gap-3 px-1">
                 <p className="text-[11px] leading-snug text-vb-silver-faint">
-                  Остальные браузеры, включая 1browser, работают совсем без Clod Helper. После изменений
+                  Остальные браузеры, включая 1browser, работают совсем без Relab VPN. После изменений
                   перезапустите выбранные браузеры. Новые сайты в них могут заработать только после перезапуска
                 </p>
                 {scope && draftChanged && (
@@ -996,7 +996,7 @@ export function Sites({ onOpenApps }: { onOpenApps: () => void }) {
 }
 
 /*
-  «Не трогать эти браузеры»: программы, трафик которых Clod Helper не
+  «Не трогать эти браузеры»: программы, трафик которых Relab VPN не
   трогает вовсе - мост узнаёт их по соединению и отпускает напрямую, с
   настоящего IP. Правило - на папку программы: у антидетект-браузера
   (1browser и т.п.) сразу на все профили, сколько их ни открой.
@@ -1103,7 +1103,7 @@ function BypassCard() {
         <div className="min-w-0">
           <div className="text-[14px] font-semibold text-vb-fg">Не трогать эти браузеры</div>
           <div className="mt-px text-[11px] leading-snug text-vb-silver-faint">
-            Их трафик идёт напрямую с вашего IP, как без Clod Helper. У антидетект-браузеров - сразу все профили
+            Их трафик идёт напрямую с вашего IP, как без Relab VPN. У антидетект-браузеров - сразу все профили
           </div>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void openPicker()}>

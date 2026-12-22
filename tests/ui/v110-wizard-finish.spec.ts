@@ -65,13 +65,13 @@ test("установка идёт фоном на шаге выбора и бр�
   const errors = collectErrors(page);
   await start(page, "&platform=win&wizhold");
   await expect(page.getByRole("heading", { name: "Что пустить через прокси" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Настраиваю Clod Helper…")).toBeVisible();
+  await expect(page.getByText("Настраиваю Relab VPN…")).toBeVisible();
   // Совет «прокси оплачен» больше не висит мёртвым текстом.
   await expect(page.getByText("Проверьте, что прокси оплачен")).toHaveCount(0);
   await release(page);
-  await expect(page.getByText("Настраиваю Clod Helper…")).toHaveCount(0);
+  await expect(page.getByText("Настраиваю Relab VPN…")).toHaveCount(0);
   await page.getByRole("button", { name: "Пропустить" }).click();
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => (window as unknown as { __browserEnables?: string[] }).__browserEnables)).toBeUndefined();
   expect(errors).toEqual([]);
 });
@@ -130,7 +130,7 @@ test("«Проверить снова» на «Готово»: прокси ож
   await expect(again).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => ((window as unknown as W).__wizHeal = true));
   await again.click();
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Сайт Claude открывается")).toBeVisible();
   await expect(page.getByRole("button", { name: "Другой прокси" })).toHaveCount(0);
   expect(errors).toEqual([]);

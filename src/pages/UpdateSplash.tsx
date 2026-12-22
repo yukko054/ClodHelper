@@ -11,7 +11,7 @@ const TEXT: Record<State, string> = {
   installing: "Устанавливаю новую версию…",
   starting: "Запускаю новую версию…",
   started: "Готово - открываю",
-  failed: "Новая версия не запустилась. Откройте Clod Helper из меню «Пуск»",
+  failed: "Новая версия не запустилась. Откройте Relab VPN из меню «Пуск»",
 };
 
 /*
@@ -89,7 +89,7 @@ export function UpdateSplash() {
             </div>
 
             <div className="relative mt-4 text-[16px] font-semibold text-vb-fg">
-              Обновляю Clod Helper{version ? ` до ${version}` : ""}
+              Обновляю Relab VPN{version ? ` до ${version}` : ""}
             </div>
             <AnimatePresence mode="wait">
               <motion.div

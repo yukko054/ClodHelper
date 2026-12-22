@@ -80,7 +80,7 @@ test("срок скоро закончится: «Продлить» откры�
   // Напоминание - не сбой: без знака внимания, полоска спокойного цвета.
   await expect(bar(page)).toHaveClass(/bg-vb-emerald/);
   await expect(page.getByRole("button", { name: "Проверить" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeVisible();
   // Карточка с кнопками и отступом помещается в окно 372x180.
   expect((await card.boundingBox())!.height + 32).toBeLessThanOrEqual(180);
 
@@ -108,7 +108,7 @@ test("срок вышел: знак внимания и «Продлить» в�
   await expect(bar(page)).toHaveClass(/bg-vb-warn/);
   await expect(page.getByRole("button", { name: "Проверить" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Продлить" })).toBeVisible();
-  await page.getByRole("button", { name: "Открыть Clod Helper" }).click();
+  await page.getByRole("button", { name: "Открыть Relab VPN" }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as W).__toastOpened ?? []))
     .toEqual(["proxy-expired"]);
@@ -118,7 +118,7 @@ test("срок вышел: знак внимания и «Продлить» в�
 
 test("срок: без адреса прокси кнопки «Продлить» нет", async ({ page }) => {
   await open(page, SOON.replace(`&a=${ADDR}`, ""));
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Продлить" })).toHaveCount(0);
 });
 

@@ -447,7 +447,7 @@ test("перенос: «Заменить всё» - вопрос на месте
   expect(errors).toEqual([]);
 });
 
-test("«Вернуть как было»: строка «Отключить Clod Helper» становится вопросом", async ({ page }) => {
+test("«Вернуть как было»: строка «Отключить Relab VPN» становится вопросом", async ({ page }) => {
   const errors = await open(page, "still&platform=win", { width: 760, height: 600 });
   await page.getByRole("tab", { name: "Настройки" }).click();
   const card = page.getByRole("region", { name: "Вернуть как было" });
@@ -455,7 +455,7 @@ test("«Вернуть как было»: строка «Отключить Clod
   const off = card.getByRole("button", { name: "Отключить" });
   await off.click();
   const q = card.getByRole("group", { name: "Подтверждение" });
-  await expect(q.getByText("Отключить Clod Helper?")).toBeVisible();
+  await expect(q.getByText("Отключить Relab VPN?")).toBeVisible();
   await expect(q.getByText(/Windows может спросить разрешение администратора/)).toBeVisible();
   // Описание и кнопка строки спрятаны - вопрос на их месте.
   await expect(card.getByText(/Снимет настройки прокси и защиту/)).toBeHidden();

@@ -17,11 +17,11 @@ import type {
 } from "../lib/types";
 
 const EXT = "clodhelper";
-const FILTERS = [{ name: "Настройки Clod Helper", extensions: [EXT] }];
+const FILTERS = [{ name: "Настройки Relab VPN", extensions: [EXT] }];
 
-const NOT_OURS = "Это не файл настроек Clod Helper. Нужен файл с расширением .clodhelper";
+const NOT_OURS = "Это не файл настроек Relab VPN. Нужен файл с расширением .clodhelper";
 const NO_PASSWORDS = "Логины и пароли прокси придётся ввести заново";
-const TOO_NEW = "Файл сохранён более новой версией программы, обновите Clod Helper";
+const TOO_NEW = "Файл сохранён более новой версией программы, обновите Relab VPN";
 const NOT_YET = "Перенос настроек появится в следующей версии программы";
 const GENERIC = "Не получилось, попробуйте ещё раз";
 

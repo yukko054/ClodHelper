@@ -259,7 +259,7 @@ async function installedWith(page: Page, url: string) {
 }
 
 /** Шаг выбора - «Пропустить», ничего не включая. */
-async function skipToDone(page: Page, heading = "Clod Helper готов") {
+async function skipToDone(page: Page, heading = "Relab VPN готов") {
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 10_000 });
   await expect(page.getByRole("heading", { name: heading })).toBeVisible({ timeout: 10_000 });
 }

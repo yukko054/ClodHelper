@@ -121,7 +121,7 @@ export function UpdateDialog() {
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Обновление Clod Helper"
+            aria-label="Обновление Relab VPN"
             className="relative flex max-h-full w-full max-w-[420px] flex-col overflow-hidden rounded-2xl border border-vb-border bg-vb-surface shadow-[0_24px_64px_rgba(0,0,0,0.6)]"
           >
             {/* Мягкое изумрудное свечение сверху */}
@@ -297,7 +297,7 @@ function stageHint(p: UpdateProgress | null): string {
     case "install":
       return "Ставлю новую версию на место старой";
     case "restart":
-      return "Clod Helper откроется заново через пару секунд. Мост не прерывается";
+      return "Relab VPN откроется заново через пару секунд. Мост не прерывается";
     default:
       return p && p.total > 0
         ? `${formatMb(p.received)} из ${formatMb(p.total)}`

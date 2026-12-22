@@ -209,9 +209,9 @@ export function StepChoose({ install, proxyUrl, picks, onPicks, onBack, onRetryI
     });
   /**
    * Дальше, на «Готово». Программы со строкой «Уже идёт через прокси» (их
-   * когда-то подключили через Clod Helper: политика Claude, прокси в
+   * когда-то подключили через Relab VPN: политика Claude, прокси в
    * Telegram, открыли через мост) - в списке «Приложений»: мастер показал их
-   * включёнными, а в «Приложениях» их не было бы. Сам Clod Helper ничего
+   * включёнными, а в «Приложениях» их не было бы. Сам Relab VPN ничего
    * нового не выбирает: только то, что уже идёт через него.
    */
   const finish = async (o: Outcome[]) => {
@@ -235,7 +235,7 @@ export function StepChoose({ install, proxyUrl, picks, onPicks, onBack, onRetryI
     // Мост ещё ставится: первая строка говорит, что ждём, остальные - в очереди.
     setRows(
       Object.fromEntries(
-        list.map((c, i) => [c.id, (i === 0 && !ready0 ? { s: "run", note: "Готовлю Clod Helper…" } : { s: "queue" }) as RowRun]),
+        list.map((c, i) => [c.id, (i === 0 && !ready0 ? { s: "run", note: "Готовлю Relab VPN…" } : { s: "queue" }) as RowRun]),
       ),
     );
     // Включать можно, когда мост поставлен и прокси через него работает:
@@ -505,7 +505,7 @@ export function StepChoose({ install, proxyUrl, picks, onPicks, onBack, onRetryI
               {installing && phase === "pick" && (
                 <span className="wz-fade flex min-w-0 items-center gap-2 text-[12px] text-vb-silver-faint" role="status">
                   <Spinner size={12} />
-                  <span className="truncate">Настраиваю Clod Helper…</span>
+                  <span className="truncate">Настраиваю Relab VPN…</span>
                 </span>
               )}
             </div>

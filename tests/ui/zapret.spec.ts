@@ -62,7 +62,7 @@ test("macOS: одна кнопка ставит ZapretMac и включает о
   const errors = await open(page, "still");
   await goTools(page);
   const card = page.locator("section", { hasText: "Обход блокировок" });
-  await expect(card.getByText(/Clod Helper сам скачает его с GitHub/)).toBeVisible();
+  await expect(card.getByText(/Relab VPN сам скачает его с GitHub/)).toBeVisible();
   await expect(card.getByRole("button", { name: "Установить и включить" })).toBeVisible();
 
   await card.getByRole("button", { name: "Установить и включить" }).click();

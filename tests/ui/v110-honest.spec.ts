@@ -314,7 +314,7 @@ test("отчёт: отправка не прошла - «Скопировать 
   await expect(dialog.getByRole("button", { name: "Скопировано" })).toBeVisible();
   await expect(dialog.getByRole("status")).toHaveText("Отчёт скопирован");
   const [text] = await copied(page);
-  expect(text).toContain("Clod Helper 0.9.1, Windows");
+  expect(text).toContain("Relab VPN 0.9.1, Windows");
   expect(text).toContain("Что случилось:\nClaude не открывается с утра");
   expect(text).toContain("Как связаться: @me_in_tg");
   expect(text).toContain("Состояние программы:\nВерсия: 0.9.1\nПрокси: <proxy>");

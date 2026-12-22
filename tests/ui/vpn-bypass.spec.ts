@@ -20,7 +20,7 @@ test("VPN не пускает и прокси молчит - предупреж�
   await notice.getByRole("button", { name: "Как добавить исключение" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Исключения VPN" });
-  await expect(dialog.getByText("VPN WireGuard не пускает Clod Helper к прокси напрямую")).toBeVisible();
+  await expect(dialog.getByText("VPN WireGuard не пускает Relab VPN к прокси напрямую")).toBeVisible();
   await expect(dialog.getByText("185.68.187.138")).toBeVisible();
   // Не знаем, что это Happ, - сначала спросим.
   const happ = dialog.getByTestId("vpn-happ");

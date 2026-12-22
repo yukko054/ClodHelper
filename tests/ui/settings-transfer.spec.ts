@@ -192,7 +192,7 @@ test("итог загрузки не пропадает, если сходить
 test("?importbad: файл не тот - понятная ошибка, предпросмотра нет", async ({ page }) => {
   await open(page, "importbad");
   await card(page).getByRole("button", { name: "Загрузить из файла" }).click();
-  await expect(card(page).getByRole("alert")).toHaveText("Это не файл настроек Clod Helper. Нужен файл с расширением .clodhelper");
+  await expect(card(page).getByRole("alert")).toHaveText("Это не файл настроек Relab VPN. Нужен файл с расширением .clodhelper");
   await expect(card(page).getByText(/В файле:/)).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Загрузить из файла" })).toBeEnabled();
 });
@@ -200,7 +200,7 @@ test("?importbad: файл не тот - понятная ошибка, пред
 test("?importnewer: файл от более новой версии", async ({ page }) => {
   await open(page, "importnewer");
   await card(page).getByRole("button", { name: "Загрузить из файла" }).click();
-  await expect(card(page).getByRole("alert")).toContainText("Файл сохранён более новой версией программы, обновите Clod Helper");
+  await expect(card(page).getByRole("alert")).toContainText("Файл сохранён более новой версией программы, обновите Relab VPN");
   await expect(card(page).getByText(/В файле:/)).toHaveCount(0);
 });
 

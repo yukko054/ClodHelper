@@ -377,12 +377,12 @@ test("мастер: включить не вышло - фраза, кнопка 
   await expect(card(page).getByRole("button", { name: "Включить запасной путь" })).toBeVisible();
 });
 
-test("мастер, «Готово»: та же карточка, после включения - «Clod Helper готов»", async ({ page }) => {
+test("мастер, «Готово»: та же карточка, после включения - «Relab VPN готов»", async ({ page }) => {
   const errors = await wizard(page, "wizfail=vpn");
   await page.getByRole("button", { name: "Пропустить" }).click();
   await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
   await card(page).getByRole("button", { name: "Включить запасной путь" }).click();
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   await expect(card(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

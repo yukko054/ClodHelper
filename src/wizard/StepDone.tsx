@@ -47,7 +47,7 @@ export const NOTHING_ON = "Ничего не включено. Включить 
 */
 export function doneNote(note: string): string {
   if (note === ALREADY) return "Включено раньше";
-  if (note === OPEN_FROM_APP) return "Открывайте из Clod Helper";
+  if (note === OPEN_FROM_APP) return "Открывайте из Relab VPN";
   if (note === "Откроется через прокси") return "При следующем запуске";
   const t = note.replace(/\s*(?:уже\s+)?(?:идёт|идут|пойдёт|пойдут)?\s*через прокси/i, "").trim();
   return /^[а-яё]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t;
@@ -116,7 +116,7 @@ export function StepDone({ result, outcomes, proxyUrl, chipShown, privacy, onPri
       ? "Почти готово"
       : on.length
         ? "Всё работает"
-        : "Clod Helper готов";
+        : "Relab VPN готов";
   // В отчёт - причина, а пока её ищем - ответ самой проверки.
   const reportText = !ok
     ? `Мастер: проверка через мост не прошла. ${cause ?? test.error ?? ""}`
@@ -154,7 +154,7 @@ export function StepDone({ result, outcomes, proxyUrl, chipShown, privacy, onPri
       {ok && <Health geo={chipShown ? null : geo} reach={reach} />}
 
       {/* Не вышло: под причиной (подзаголовок или строка про сайт Claude) - что с этим делать.
-          Подвал при этом тот же, что у успеха: слева приватность, справа «Открыть Clod Helper». */}
+          Подвал при этом тот же, что у успеха: слева приватность, справа «Открыть Relab VPN». */}
       {needOther && (
         <div {...rise(blockDelay(AT.cause))} className="wz-in">
           {reachText && (
@@ -262,7 +262,7 @@ export function StepDone({ result, outcomes, proxyUrl, chipShown, privacy, onPri
           className="wz-in flex items-center gap-5 border-t border-vb-border/62 pt-3.5 max-[639px]:pt-2.5"
         >
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] leading-[18px] text-vb-silver">Clod Helper включается сам при входе в {osName}</p>
+            <p className="text-[13px] leading-[18px] text-vb-silver">Relab VPN включается сам при входе в {osName}</p>
             <TrayLegend />
             {/* Windows: тихая «Закрепить значок». Где прячется значок, показывает рисунок справа. */}
             {isWindows && (
@@ -286,7 +286,7 @@ export function StepDone({ result, outcomes, proxyUrl, chipShown, privacy, onPri
           autoFocus
           aria-describedby="wizard-done-title wizard-done-title-sub wizard-done-health"
         >
-          Открыть Clod Helper
+          Открыть Relab VPN
           <ArrowRight className="h-4 w-4" aria-hidden />
         </WizButton>
       </WizardFooter>

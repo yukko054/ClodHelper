@@ -1,5 +1,5 @@
 /*
-  «Отключить Clod Helper и вернуть как было» (Rust: src-tauri/src/restore.rs).
+  «Отключить Relab VPN и вернуть как было» (Rust: src-tauri/src/restore.rs).
   Команда снимает всё, что программа поставила в систему, и отвечает итогом по
   каждой части. Отметка «отключено» живёт в программе: её видят «Настройки» и
   полоса сверху окна, снимает её любой запуск моста (мастер, смена прокси).
@@ -136,7 +136,7 @@ function start() {
 }
 
 /**
-  Отключена и мост стоит: показываем спокойно («Clod Helper отключён», серая
+  Отключена и мост стоит: показываем спокойно («Relab VPN отключён», серая
   точка), а не аварию «Мост остановлен» с красной. status - из useStatus
   (null - ещё не знаем; тогда и не отключена).
 */
@@ -145,7 +145,7 @@ export function useSwitchedOffIdle(status: { running: boolean } | null): boolean
   return state?.off === true && status !== null && !status.running;
 }
 
-/** Отключён ли Clod Helper кнопкой «Вернуть как было» (null - ещё не знаем). */
+/** Отключён ли Relab VPN кнопкой «Вернуть как было» (null - ещё не знаем). */
 export function useSwitchedOff(): RestoreState | null {
   const [state, setState] = useState<RestoreState | null>(current);
   useEffect(() => {

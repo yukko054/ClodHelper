@@ -238,7 +238,7 @@ test("окна: обновление - фокус на «Обновить», п�
   const errors = await open(page);
   const open_ = page.getByRole("button", { name: "Обновить" }).first();
   await open_.click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await expect(dialog).toHaveAttribute("aria-modal", "true");
   await expect(dialog.getByRole("button", { name: "Обновить" })).toBeFocused();
   await page.keyboard.press("Escape");

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /*
-  1.1.0: Clod Helper сам ничего в «Приложения» не добавляет (и Claude Desktop
+  1.1.0: Relab VPN сам ничего в «Приложения» не добавляет (и Claude Desktop
   тоже). Найденные программы - тише, в «Есть на компьютере», у каждой
   «Добавить» (тот же путь, что строка мастера: apps_add_builtin, потом окно
   прокси Telegram, подключение Claude Desktop, перезапуск открытой
@@ -334,7 +334,7 @@ test("мастер: найденные программы - строками; в
   }
   await page.getByRole("switch", { name: "VS Code", exact: true }).click();
   await page.getByRole("button", { name: /^Включить/ }).click();
-  await page.getByRole("button", { name: "Открыть Clod Helper" }).click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Открыть Relab VPN" }).click({ timeout: 20_000 });
   expect(await read<string[]>(page, "__appsAdded")).toEqual(["vscode"]);
   await go(page, "Приложения");
   await expect(chosen(page, "vscode")).toBeVisible();
@@ -359,7 +359,7 @@ for (const platform of ["win", "mac"] as const) {
     await page.getByRole("button", { name: "Дальше" }).click();
     await expect(page.locator("[data-choice]").first()).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: "Пропустить" }).click();
-    await page.getByRole("button", { name: "Открыть Clod Helper" }).click({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Открыть Relab VPN" }).click({ timeout: 20_000 });
     expect((await task()).registered).toBe(true);
     await expect(page.getByRole("tab", { name: "Обзор" })).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

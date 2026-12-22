@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clod Helper - стенд UI</title>
+  <title>Relab VPN - стенд UI</title>
 </head>
 <body>
 <div id="root"></div>
@@ -34,7 +34,7 @@
   С ?fresh найденные программы ещё не выбраны (hidden), своей программы (Chrome) нет, Claude Desktop, Codex
   и Telegram открыты напрямую; моста и задачи автозапуска нет, пока wizard_install не прошёл шаги «bridge» и
   «task» (как в жизни: после мастера мост работает, «Мост не запустится сам» быть не должно).
-  Выбор программ (1.1.0): Clod Helper сам ничего в «Приложения» не добавляет. По умолчанию всё на стенде
+  Выбор программ (1.1.0): Relab VPN сам ничего в «Приложения» не добавляет. По умолчанию всё на стенде
   выбрано (строки видны). ?apps=none - ничего не выбрано (новый человек после мастера, всё пропустил):
   пустой список и «Есть на компьютере»; ?apps=some - выбраны Claude Desktop, VS Code и Chrome, остальное
   найдено; ?apps=upgraded - обновился с 1.0.0: Telegram, который 1.0.0 добавила сама, ушёл в «Есть на
@@ -162,7 +162,7 @@
   в программе нет (ответ «Command settings_export not found»); ?importslow - загрузка идёт 1,5 с; ?importleak - загрузка падает с текстом,
   где адрес прокси с логином и паролем (окно такой текст не показывает).
   «Отключить и вернуть как было» («Настройки»): restore_run снимает всё (мост стоит, задачи нет, полоса
-  «Clod Helper отключён» сверху); ?restorecancel - отказ в окне разрешения (ничего не снято);
+  «Relab VPN отключён» сверху); ?restorecancel - отказ в окне разрешения (ничего не снято);
   ?restorefail - защита от утечек не снялась, отключение остановлено; ?restorepartial - переменные
   прокси не сняты, мост оставлен, отключение остановлено; ?restoreleft - отключено, но задача автозапуска
   моста осталась; ?restoreslow - команда идёт 1,5 с; ?off - программа уже отключена; ?offleft - уже
@@ -316,7 +316,7 @@
     const a = apps.find((x) => x.id === id);
     if (params.has(q) && a) Object.assign(a, { installed: false, location: null });
   }
-  // Выбор программ: hidden - найдена, но не выбрана (в «Есть на компьютере»). Clod Helper сам
+  // Выбор программ: hidden - найдена, но не выбрана (в «Есть на компьютере»). Relab VPN сам
   // ничего в список не добавляет: выбранное - только то, что человек выбрал (см. шапку: ?apps, ?fresh).
   const chooseOnly = (ids) => {
     for (const a of apps) if (a.builtin) Object.assign(a, ids.includes(a.id) ? { hidden: false } : { hidden: true, enabled: false });
@@ -411,8 +411,8 @@
   const waMode = win ? params.get("wa") : null;
   const WA_BLOCKED = params.has("storeforbidden") || waMode === "forbidden" ? [0] : [];
   // Тексты отказа - как webview2_route::foreign_text / env_text.
-  const foreignText = (name) => `Другая программа уже задала ${name} свою настройку. Clod Helper её не трогает, поэтому прокси не включится`;
-  const envText = (name) => `В Windows задана настройка, которая перебивает прокси для ${name}. Clod Helper её не трогает`;
+  const foreignText = (name) => `Другая программа уже задала ${name} свою настройку. Relab VPN её не трогает, поэтому прокси не включится`;
+  const envText = (name) => `В Windows задана настройка, которая перебивает прокси для ${name}. Relab VPN её не трогает`;
   if (waMode) {
     const conflict = waMode === "conflict" ? "foreign" : waMode === "envconflict" ? "env" : null;
     const state = waMode === "ask" ? "needs_apply" : conflict ? "conflict" : "ready";
@@ -601,7 +601,7 @@
     // &when=proxy_down - только пока не работает ни один прокси (вместе с ?down=all),
     // &when=setup - в мастере (вместе с ?fresh); &after=N - через N минут.
     notices_banners: params.has("promo")
-      ? [{ id: "promo-demo", when: params.get("when") || "always", after_min: Number(params.get("after") || 0), title: "Свой прокси за 5 минут", body: "Пошаговая инструкция: купить сервер, поднять прокси и подключить его к Clod Helper.",
+      ? [{ id: "promo-demo", when: params.get("when") || "always", after_min: Number(params.get("after") || 0), title: "Свой прокси за 5 минут", body: "Пошаговая инструкция: купить сервер, поднять прокси и подключить его к Relab VPN.",
           accent: params.get("promo") || "emerald", eyebrow: "Новое", dismissible: true,
           buttons: [{ label: "Смотреть", url: "https://example.com/guide" }, { label: "Подробнее", url: "https://example.com" }],
           // &media - фото и видео с обложкой, &media=nocover - без обложки (кнопка «Посмотреть»).
@@ -1284,7 +1284,7 @@
         await wait(400);
         if (params.has("pinmissing")) throw "Command tray_pin not found"; // строкой, как отклоняет настоящий Tauri
         // ?pinfail - техническая ошибка (в окне «Не вышло»); ?pinfail=human - понятный текст из Rust (показывается как есть).
-        if (params.get("pinfail") === "human") throw "Windows ещё не запомнила значок программы в трее. Запустите Clod Helper обычным способом, подождите минуту и нажмите ещё раз. На Windows 10 так закрепить нельзя.";
+        if (params.get("pinfail") === "human") throw "Windows ещё не запомнила значок программы в трее. Запустите Relab VPN обычным способом, подождите минуту и нажмите ещё раз. На Windows 10 так закрепить нельзя.";
         if (params.has("pinfail")) throw "Error: os error 5: Access is denied";
         window.__trayPinned = true;
         return null;
@@ -1618,7 +1618,7 @@
           // «Прокси» после замены: пинг по новому пулу, не по прежнему.
           R.proxies_ping = fileProxies.map(([u], i) => ({ url: u, host: hostOf(u).split(":")[0], port: Number(hostOf(u).split(":")[1]), ms: 80 + i * 40 }));
           sitesState = structuredClone(fileSites);
-          return { added: { proxies: 3, sites: 4, apps: 4 }, skipped_apps, backup_path: "C:/Users/user/AppData/Roaming/Clod Helper/backups/before-import-2026-12-01.clodhelper" };
+          return { added: { proxies: 3, sites: 4, apps: 4 }, skipped_apps, backup_path: "C:/Users/user/AppData/Roaming/Relab VPN/backups/before-import-2026-12-01.clodhelper" };
         }
         const pool = [...R.proxies_get];
         let np = 0;
@@ -1901,7 +1901,7 @@
         return { ok: true, running, error: null };
       }
       // Строка мастера и «Добавить» в «Есть на компьютере»: найденная программа - в список
-      // (как apps::choose). Программы, которые Clod Helper открывает через прокси, ещё и включены.
+      // (как apps::choose). Программы, которые Relab VPN открывает через прокси, ещё и включены.
       if (cmd === "apps_add_builtin") {
         const own = args.id === "claude-desktop" || args.id === "telegram";
         (window.__appsAdded ||= []).push(args.id);
@@ -1939,7 +1939,7 @@
             throw "Файл моста занят другой программой. Подождите минуту и нажмите «Повторить». Не поможет - перезагрузите компьютер.";
           }
           if (ph === "task" && wizfail === "denied") {
-            throw "Windows не дала запустить мост: не хватает прав. Часто так делает антивирус: проверьте его журнал, разрешите Clod Helper и нажмите «Повторить».";
+            throw "Windows не дала запустить мост: не хватает прав. Часто так делает антивирус: проверьте его журнал, разрешите Relab VPN и нажмите «Повторить».";
           }
           if (ph === "task" && wizfail === "sac") {
             throw "Windows не пускает мост: его заблокировал Smart App Control или политика организации. Настройка - в «Безопасности Windows», раздел «Управление приложениями и браузером». На рабочем компьютере спросите администратора.";
@@ -2027,7 +2027,7 @@
         return structuredClone(zapret);
       }
       if (cmd === "zapret_set_strategy") { zapret.strategy = args.name; return structuredClone(zapret); }
-      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; if (!zapret.available) zapret = win ? { supported: true, dir: "C:\\Users\\u\\AppData\\Roaming\\Clod Helper\\zapret\\zapret-discord-youtube-2.0.0", available: true, install_needed: false, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat", running: false, problem: null } : { supported: true, dir: null, available: true, install_needed: false, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null }; zapret.running = true; zapret.install_needed = false; return structuredClone(zapret); }
+      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; if (!zapret.available) zapret = win ? { supported: true, dir: "C:\\Users\\u\\AppData\\Roaming\\Relab VPN\\zapret\\zapret-discord-youtube-2.0.0", available: true, install_needed: false, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat", running: false, problem: null } : { supported: true, dir: null, available: true, install_needed: false, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null }; zapret.running = true; zapret.install_needed = false; return structuredClone(zapret); }
       if (cmd === "zapret_stop") { zapret.running = false; return structuredClone(zapret); }
       if (cmd in R) return structuredClone(R[cmd]);
       if (cmd in SITES) return structuredClone(SITES[cmd]);

@@ -149,7 +149,7 @@ export function ProxyDownActions({
                 </span>
               </span>
             </button>
-            <button type="button" onClick={stop(onOpen)} aria-label="Открыть Clod Helper" className={SECONDARY}>
+            <button type="button" onClick={stop(onOpen)} aria-label="Открыть Relab VPN" className={SECONDARY}>
               Открыть
             </button>
             <span className="ml-auto truncate text-[12px] text-vb-warn">
@@ -213,7 +213,7 @@ export function RenewActions({
           Продлить
         </button>
       )}
-      <button type="button" onClick={stop(onOpen)} aria-label="Открыть Clod Helper" className={SECONDARY}>
+      <button type="button" onClick={stop(onOpen)} aria-label="Открыть Relab VPN" className={SECONDARY}>
         Открыть
       </button>
     </div>

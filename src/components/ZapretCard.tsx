@@ -142,8 +142,8 @@ export function ZapretCard() {
   const missing =
     st?.problem ??
     (isMac
-      ? "ZapretMac ещё не установлен. Clod Helper сам скачает его с GitHub и установит."
-      : "Zapret ещё не установлен. Clod Helper сам скачает архив с GitHub и установит.");
+      ? "ZapretMac ещё не установлен. Relab VPN сам скачает его с GitHub и установит."
+      : "Zapret ещё не установлен. Relab VPN сам скачает архив с GitHub и установит.");
   const installHint = isMac
     ? "Скачается ZapretMac с GitHub (Flowseal). Первый запуск попросит один пароль администратора (установка помощника), дальше — отпечаток пальца (Touch ID). Выключите VPN-туннели (Happ и др.) — с ними обход не работает."
     : "Скачается zapret-discord-youtube с GitHub (Flowseal). Запуск попросит права администратора.";

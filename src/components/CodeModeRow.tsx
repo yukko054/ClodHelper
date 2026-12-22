@@ -9,7 +9,7 @@ import { cn } from "../lib/cn";
 const LINE: Record<CodeMode, string> = {
   ai: "npm и git напрямую",
   all: "Весь трафик через прокси",
-  off: "Напрямую, без Clod Helper",
+  off: "Напрямую, без Relab VPN",
 };
 /** После выбора - коротко: подробности в подсказке. */
 const DONE: Record<CodeMode, string> = {

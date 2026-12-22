@@ -634,8 +634,8 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<monitor::TrayHandles> {
     #[cfg(target_os = "linux")]
     let builder = {
         use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-        let open = MenuItem::with_id(app, "open", "Открыть Clod Helper", true, None::<&str>)?;
-        let quit = MenuItem::with_id(app, "quit", "Выйти из Clod Helper", true, None::<&str>)?;
+        let open = MenuItem::with_id(app, "open", "Открыть Relab VPN", true, None::<&str>)?;
+        let quit = MenuItem::with_id(app, "quit", "Выйти из Relab VPN", true, None::<&str>)?;
         let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &quit])?;
         builder
             .menu(&menu)
@@ -645,7 +645,7 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<monitor::TrayHandles> {
                 _ => {}
             })
     };
-    let builder = builder.tooltip("Clod Helper");
+    let builder = builder.tooltip("Relab VPN");
     #[cfg(not(target_os = "linux"))]
     use tauri::tray::{MouseButtonState, TrayIconEvent};
     #[cfg(not(target_os = "linux"))]
@@ -809,7 +809,7 @@ fn show_tray_popup(app: &tauri::AppHandle, cx: f64, cy: f64, icon: tauri::Rect) 
                 "tray",
                 tauri::WebviewUrl::App("index.html?view=tray".into()),
             )
-            .title("Clod Helper")
+            .title("Relab VPN")
             .inner_size(332.0, 460.0)
             .resizable(false)
             .decorations(false)

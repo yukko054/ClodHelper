@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
   Мастер и программы на стенде mock.html: на шаге «Что пустить через прокси»
   только то, что стоит на компьютере. Поставить недостающее мастер не
   предлагает. Открытые программы перезапускаются через прокси прямо в строке,
-  закрытые - «Открывайте из Clod Helper - пойдёт через прокси». Telegram показывает своё
+  закрытые - «Открывайте из Relab VPN - пойдёт через прокси». Telegram показывает своё
   окно прокси. ?noclaude / ?nocodex - их нет; ?noapps - ничего не открыто.
   window.__appsOn, __relaunched, __telegramSetups - что включалось.
 */
@@ -64,9 +64,9 @@ test("открытый Codex перезапускается через прок�
   expect(errors).toEqual([]);
 });
 
-test("ничего не открыто: программа пойдёт через прокси из Clod Helper, без перезапуска", async ({ page }) => {
+test("ничего не открыто: программа пойдёт через прокси из Relab VPN, без перезапуска", async ({ page }) => {
   await toChoose(page, "&platform=win&noapps");
-  await expect(row(page, "antigravity")).toContainText("Открывайте из Clod Helper - пойдёт через прокси");
+  await expect(row(page, "antigravity")).toContainText("Открывайте из Relab VPN - пойдёт через прокси");
   await page.getByRole("switch", { name: "Antigravity", exact: true }).click();
   await page.getByRole("button", { name: /^Включить/ }).click();
   await expect(page.getByRole("heading", { name: "Всё работает" })).toBeVisible({ timeout: 10_000 });

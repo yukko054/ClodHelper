@@ -119,14 +119,14 @@ export function Sidebar({ view, onNavigate }: Props) {
   const loading = status === null;
   const running = status?.running ?? false;
   const { paused, at: pauseAt } = pause;
-  // Отключили намеренно («Отключить Clod Helper») - не красная авария, как на «Обзоре».
+  // Отключили намеренно («Отключить Relab VPN») - не красная авария, как на «Обзоре».
   const off = useSwitchedOffIdle(status);
   const statusLabel = loading
     ? "Проверяю…"
     : bridgeFile && bridgeFile.kind !== "restored"
       ? "Антивирус удаляет мост"
       : off
-        ? "Clod Helper отключён"
+        ? "Relab VPN отключён"
         : paused
         ? "Мост на паузе"
         : !running
@@ -198,7 +198,7 @@ export function Sidebar({ view, onNavigate }: Props) {
         </button>
         <Label show={expanded} className="flex-1">
           <span className="block text-[13px] font-semibold leading-tight tracking-[-0.01em] text-vb-fg">
-            Clod Helper
+            Relab VPN
           </span>
           <span className="block text-[10px] leading-tight text-vb-silver-faint">AI-прокси мост</span>
         </Label>

@@ -40,13 +40,13 @@ test("мастер: прокси, выбор, готово - три перекл
   await expect(page.getByRole("heading", { name: "Что пустить через прокси" })).toBeVisible();
   await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
   await page.getByRole("button", { name: "Пропустить" }).click();
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
   // Адрес выхода не показываем.
   await expect(page.getByText("185.68.187.138")).toHaveCount(0);
 
   // Главная кнопка в фокусе - Enter открывает программу.
-  const open = page.getByRole("button", { name: "Открыть Clod Helper" });
+  const open = page.getByRole("button", { name: "Открыть Relab VPN" });
   await expect(open).toBeFocused();
 
   // Переключатели спрятаны в одну строку со сводкой: всё включено.
@@ -113,7 +113,7 @@ test("мастер на маленьком окне: кнопка шага вс�
   await expect(skip).toBeInViewport({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Включить" })).toBeInViewport();
   await skip.click();
-  const open = page.getByRole("button", { name: "Открыть Clod Helper" });
+  const open = page.getByRole("button", { name: "Открыть Relab VPN" });
   await expect(open).toBeVisible({ timeout: 10_000 });
   await expect(open).toBeInViewport();
   // Ничего не вылезает вбок.
@@ -129,14 +129,14 @@ test("мастер без анимаций (prefers-reduced-motion) проход
   await page.getByLabel("Строка прокси").fill("185.68.187.138:8000:user:pass");
   await page.getByRole("button", { name: "Дальше" }).click();
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   expect(errors).toEqual([]);
 });
 
 test("после «Что нового» - предложение автообновления; «Не сейчас» записывает отказ", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/mock.html?still&whatsnew&autooffer&platform=win");
-  await expect(page.getByText("Clod Helper обновлён")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Relab VPN обновлён")).toBeVisible({ timeout: 20_000 });
   // Пока открыто «Что нового», предложения нет - оно идёт следом.
   await expect(page.getByText("Автообновление. Включить?")).toHaveCount(0);
   await page.getByRole("button", { name: "Отлично" }).click();
@@ -175,7 +175,7 @@ test("предложение автообновления: «Включить» 
 
 test("предложение не показывается тем, кто уже ответил", async ({ page }) => {
   await page.goto("/mock.html?still&whatsnew&platform=win");
-  await expect(page.getByText("Clod Helper обновлён")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Relab VPN обновлён")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Отлично" }).click();
   await expect(page.getByText("Мост активен").first()).toBeVisible();
   await expect(page.getByText("Автообновление. Включить?")).toHaveCount(0);

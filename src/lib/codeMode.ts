@@ -13,7 +13,7 @@ export type CodeMode = "off" | "ai" | "all";
 export const CODE_MODES: { id: CodeMode; title: string; short: string; sub: string }[] = [
   { id: "ai", title: "Через прокси только AI", short: "Только AI", sub: "Claude и другие AI - через прокси; npm, git, загрузки - напрямую, не тратя трафик прокси" },
   { id: "all", title: "Через прокси всё", short: "Всё", sub: "Если что-то не качается из вашей страны (Docker, часть Google Cloud и т.п.)" },
-  { id: "off", title: "Выключено", short: "Выключено", sub: "Claude Code в терминале - напрямую, без Clod Helper" },
+  { id: "off", title: "Выключено", short: "Выключено", sub: "Claude Code в терминале - напрямую, без Relab VPN" },
 ];
 
 /** Текущий режим; null - ещё не знаем. */

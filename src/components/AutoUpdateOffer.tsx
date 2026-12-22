@@ -106,7 +106,7 @@ export function AutoUpdateOffer({ open, onAnswer, onOpenSettings }: Props) {
               Автообновление. Включить?
             </h2>
             <p id="auto-update-desc" className="mx-auto mt-2 max-w-[30ch] text-[13px] leading-relaxed text-vb-silver-dim">
-              Clod Helper будет сам ставить новые версии, с исправлениями и новыми возможностями.
+              Relab VPN будет сам ставить новые версии, с исправлениями и новыми возможностями.
             </p>
 
             <ul className="mx-auto mt-4 w-full max-w-[290px] space-y-1.5 text-left">

@@ -179,7 +179,7 @@ export function UpdateToast() {
             <div className="flex items-center gap-3">
               <ToastIcon down={isWarn && !recovered} check={isOk || recovered} />
               <div className="min-w-0 flex-1 pr-6">
-                <div className="text-[11px] font-medium text-vb-silver-faint">Clod Helper</div>
+                <div className="text-[11px] font-medium text-vb-silver-faint">Relab VPN</div>
                 {/* Заголовок с именем VPN или прокси бывает длинным: две строки, а не многоточие.
                     С кнопками места по высоте окна нет - там одна строка. */}
                 <div className={cn("text-[14px] font-semibold leading-[1.3] text-vb-fg", hasActions ? "truncate" : "line-clamp-2 [text-wrap:balance]")}>{title}</div>

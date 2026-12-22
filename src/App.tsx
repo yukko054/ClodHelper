@@ -521,7 +521,7 @@ function App() {
             bell={false}
             title={
               <>
-                Настройка <span className="font-medium text-vb-fg">Clod Helper</span>
+                Настройка <span className="font-medium text-vb-fg">Relab VPN</span>
               </>
             }
           />
@@ -640,14 +640,14 @@ function App() {
           {switchedOff?.off && !noProxy && (
             <div
               role="region"
-              aria-label="Clod Helper отключён"
+              aria-label="Relab VPN отключён"
               className="flex items-center gap-3 border-b border-vb-border/60 bg-vb-surface px-5 py-2"
             >
               <Info className="h-4 w-4 shrink-0 text-vb-silver-dim" aria-hidden />
               <span className="min-w-0 flex-1 text-[12px] text-vb-silver">
                 {switchedOff.left.length
-                  ? "Clod Helper отключён, но не всё снято"
-                  : "Clod Helper отключён и ничего не меняет в системе"}
+                  ? "Relab VPN отключён, но не всё снято"
+                  : "Relab VPN отключён и ничего не меняет в системе"}
               </span>
               {switchedOff.left.length ? (
                 <Button

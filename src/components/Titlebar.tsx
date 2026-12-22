@@ -16,7 +16,7 @@ import { NotificationBell } from "./NotificationBell";
   macOS: окно с нативным «светофором» поверх контента (titleBarStyle
   Overlay в tauri.macos.conf.json) - свои кнопки не рисуем, бар остаётся
   только drag-областью той же высоты.
-  title - подпись слева (мастер): знак программы и «Настройка Clod Helper»;
+  title - подпись слева (мастер): знак программы и «Настройка Relab VPN»;
   на Mac - после «светофора». Подпись не ловит мышь: тянуть окно можно и за неё.
 
   Linux: у окна родная рамка (tauri.linux.conf.json): кнопки, заголовок и

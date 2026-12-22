@@ -103,7 +103,7 @@ test("прокси работает снова: без кнопок, Esc зак�
 test("прокси не отвечает: кнопки не двигаются, совет после неудачи, высота карточки стабильна", async ({ page }) => {
   await open(page, `n=proxy-down&t=${T}&s=${S}`);
   const check = page.getByRole("button", { name: "Проверить" });
-  const openBtn = page.getByRole("button", { name: "Открыть Clod Helper" });
+  const openBtn = page.getByRole("button", { name: "Открыть Relab VPN" });
   await expect(check).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500);
   const card = page.getByRole("group").first();

@@ -304,8 +304,8 @@ export function TrayLaunch({ apps, icons, running, hidden, onOpenMain }: Props) 
                 <button
                   type="button"
                   onClick={onOpenMain}
-                  aria-label="Все приложения - открыть Clod Helper"
-                  title="Все приложения - открыть Clod Helper"
+                  aria-label="Все приложения - открыть Relab VPN"
+                  title="Все приложения - открыть Relab VPN"
                   className="flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 pb-1.5 pt-2 transition-[transform,background-color] duration-150 hover:bg-vb-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vb-emerald/50 active:scale-[0.97]"
                 >
                   <span className={cn("grid h-9 w-9 place-items-center rounded-[22%] border border-vb-border bg-vb-surface", enabled ? "text-vb-silver-dim" : "text-vb-silver-faint opacity-60")}>

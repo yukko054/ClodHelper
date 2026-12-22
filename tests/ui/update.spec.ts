@@ -15,7 +15,7 @@ test("обновление: автообновление включено - че
   const errors = await open(page, "still");
   await expect(page.getByText("Поставится само, когда окно закрыто или свёрнуто, компьютер простаивает и мост не занят")).toBeVisible();
   await page.getByRole("button", { name: "Обновить", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await expect(dialog.getByTestId("update-auto-note")).toContainText("Поставится само, когда окно закрыто или свёрнуто, компьютер простаивает и мост не занят");
   expect(errors).toEqual([]);
 });
@@ -25,7 +25,7 @@ test("обновление: автообновление включено, но 
   await expect(page.getByText("обновление в один клик")).toBeVisible();
   await expect(page.getByText("Поставится само")).toHaveCount(0);
   await page.getByRole("button", { name: "Обновить", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Обновление Clod Helper" }).getByTestId("update-auto-note")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Обновление Relab VPN" }).getByTestId("update-auto-note")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -35,7 +35,7 @@ test("обновление: автообновление выключено - о
   await page.getByRole("button", { name: "Не сейчас" }).click();
   await expect(page.getByText("обновление в один клик")).toBeVisible();
   await page.getByRole("button", { name: "Обновить", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await expect(dialog.getByText("Доступна версия 0.7.0")).toBeVisible();
   await expect(dialog.getByTestId("update-auto-note")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -45,7 +45,7 @@ test("обновление: слишком старая установка - р�
   const errors = await open(page, "still&manual");
   await expect(page.getByText("Поставьте вручную со страницы релиза")).toBeVisible();
   await page.getByRole("button", { name: "Подробнее", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await expect(dialog.getByTestId("update-manual-note")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Открыть страницу" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Обновить", exact: true })).toHaveCount(0);
@@ -55,7 +55,7 @@ test("обновление: слишком старая установка - р�
 test("обновление: уже идёт - без «Повторить» и без красной ошибки", async ({ page }) => {
   const errors = await open(page, "still&busyupd");
   await page.getByRole("button", { name: "Обновить", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Обновление Clod Helper" });
+  const dialog = page.getByRole("dialog", { name: "Обновление Relab VPN" });
   await dialog.getByRole("button", { name: "Обновить", exact: true }).click();
   await expect(dialog.getByText("Обновление уже ставится в фоне")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Повторить" })).toHaveCount(0);

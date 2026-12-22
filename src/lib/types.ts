@@ -619,7 +619,7 @@ export interface BridgeFileIssue {
   dirs: string[];
 }
 
-/** Новая версия Clod Helper на GitHub. */
+/** Новая версия Relab VPN на GitHub. */
 export interface UpdateInfo {
   version: string;
   notes: string;

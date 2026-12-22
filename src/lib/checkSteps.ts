@@ -152,7 +152,7 @@ async function stepBridge(ctx: Ctx): Promise<Outcome> {
     // шли бы напрямую: включаем через мастер.
     if ((await restoreStateNow()).off) {
       return bad(
-        "Clod Helper отключён",
+        "Relab VPN отключён",
         "программа отключена",
         "Вы отключили программу, поэтому мост не работает. Включить снова можно кнопкой ниже.",
         { kind: "rewizard", label: "Включить снова" },

@@ -48,7 +48,7 @@ function reportAsText(preview: string): string | null {
   }
   if (!b || typeof b.text !== "string") return null;
   const os = b.os === "windows" ? "Windows" : b.os === "macos" ? "macOS" : typeof b.os === "string" ? b.os : "";
-  const head = ["Clod Helper", typeof b.v === "string" ? b.v : ""].filter(Boolean).join(" ");
+  const head = ["Relab VPN", typeof b.v === "string" ? b.v : ""].filter(Boolean).join(" ");
   return [
     os ? `${head}, ${os}` : head,
     "",

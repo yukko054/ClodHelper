@@ -131,7 +131,7 @@ function VpnHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
                       Добавьте прокси в исключения VPN
                     </h2>
                     <p className="mt-1 text-[12.5px] leading-snug text-vb-silver">
-                      {name ? `VPN ${name}` : "Ваш VPN"} не пускает Clod Helper к прокси напрямую. Исключения - это
+                      {name ? `VPN ${name}` : "Ваш VPN"} не пускает Relab VPN к прокси напрямую. Исключения - это
                       адреса, к которым VPN пускает мимо себя.
                     </p>
                   </div>
@@ -145,7 +145,7 @@ function VpnHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
                     <HostList hosts={hosts} />
                   </Step>
                   <Step n={3} title="Переподключите VPN">
-                    Clod Helper сам заметит, что прокси снова отвечают.
+                    Relab VPN сам заметит, что прокси снова отвечают.
                   </Step>
                 </ol>
 
@@ -253,7 +253,7 @@ function HappBlock({ sure, hosts }: { sure: boolean; hosts: string[] }) {
           </div>
           <p className="mt-1 text-[12px] leading-snug text-vb-silver-dim">
             {!sure && "Кнопка сработает, только если VPN правда Happ. "}
-            Clod Helper откроет Happ и добавит правило «к прокси напрямую». Оно заменит текущие правила маршрутизации
+            Relab VPN откроет Happ и добавит правило «к прокси напрямую». Оно заменит текущие правила маршрутизации
             Happ.
           </p>
           <p className="mt-1.5 text-[12px] leading-snug text-vb-silver-dim">

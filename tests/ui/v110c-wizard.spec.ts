@@ -247,7 +247,7 @@ test("шаг 2: только то, что есть на компьютере, в
   await expect(row(page, "claude-desktop")).toContainText("Спросит разрешение Windows и перезапустится");
   await expect(row(page, "terminal")).toContainText("Новые окна терминала пойдут через прокси");
   await expect(row(page, "telegram")).toContainText("Покажет окно прокси и спросит разрешение");
-  await expect(row(page, "antigravity")).toContainText("Открывайте из Clod Helper - пойдёт через прокси");
+  await expect(row(page, "antigravity")).toContainText("Открывайте из Relab VPN - пойдёт через прокси");
   expect(errors).toEqual([]);
 });
 
@@ -284,13 +284,13 @@ test("шаг 2: «Пропустить» ничего не включает, «�
   const errors = collectErrors(page);
   await toChoose(page);
   await page.getByRole("button", { name: "Пропустить" }).click();
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
   await expect(page.getByText(NOTHING_ON, { exact: true })).toBeVisible();
   for (const k of ["__claudeConnects", "__envSets", "__appsOn", "__telegramSetups", "__browserEnables", "__relaunched"]) {
     expect(await read<unknown[]>(page, k), k).toBeUndefined();
   }
-  await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -440,7 +440,7 @@ test("шаг 2: браузер «Во всех браузерах» - режим
 test("шаг 2: мост ставится фоном - «Включить» ждёт конца установки", async ({ page }) => {
   const errors = collectErrors(page);
   await toChoose(page, "&platform=win&wizhold");
-  await expect(page.getByText("Настраиваю Clod Helper…")).toBeVisible();
+  await expect(page.getByText("Настраиваю Relab VPN…")).toBeVisible();
   // Установка фоном выбору и «Назад» не мешает.
   await expect(page.getByRole("button", { name: "Назад" })).toBeEnabled();
   await sw(page, "Claude Code и терминал").click();
@@ -448,7 +448,7 @@ test("шаг 2: мост ставится фоном - «Включить» жд
   await enableBtn(page).click();
   await expect(page.getByRole("button", { name: "Включаю…" })).toBeVisible();
   // Первая выбранная строка говорит, чего ждём, остальные - в очереди.
-  await expect(row(page, "terminal")).toContainText("Готовлю Clod Helper…");
+  await expect(row(page, "terminal")).toContainText("Готовлю Relab VPN…");
   await expect(row(page, "telegram")).toContainText("В очереди");
   await expect(row(page, "antigravity")).toHaveCSS("opacity", "0.36");
   await page.waitForTimeout(300);
@@ -480,7 +480,7 @@ test("шаг 2: «Назад» во время установки и снова 
   });
   await expect.poll(async () => (await read<string[]>(page, "__wizInstalls"))?.length).toBe(2);
   await release(page);
-  await expect(page.getByText("Настраиваю Clod Helper…")).toHaveCount(0);
+  await expect(page.getByText("Настраиваю Relab VPN…")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -523,7 +523,7 @@ test("шаг 2: проверка не прошла, «Пропустить» - �
 
 test("шаг 2: свои переменные прокси в системе - строка терминала без переключателя", async ({ page }) => {
   await toChoose(page, "&platform=win&wizenv=foreign");
-  await expect(row(page, "terminal")).toContainText("В системе свои переменные прокси, Clod Helper их не трогает");
+  await expect(row(page, "terminal")).toContainText("В системе свои переменные прокси, Relab VPN их не трогает");
   await expect(sw(page, "Claude Code и терминал")).toBeDisabled();
 });
 
@@ -595,7 +595,7 @@ test("шаг 2: уже включённое - «Включено» без пер
   // ?off: программа была настроена - Claude Desktop и терминал уже через мост.
   await page.setViewportSize({ width: 700, height: 580 });
   await page.goto("/mock.html?still&platform=win&off");
-  await page.getByRole("region", { name: "Clod Helper отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
+  await page.getByRole("region", { name: "Relab VPN отключён" }).getByRole("button", { name: "Включить снова" }).click({ timeout: 20_000 });
   await page.getByRole("button", { name: "Дальше" }).click();
   await expect(rows(page).first()).toBeVisible({ timeout: 15_000 });
   await expect(row(page, "claude-desktop")).toContainText("Включено");
@@ -614,7 +614,7 @@ test("prefers-reduced-motion: шаги без движения, мастер п�
   await page.getByLabel("Строка прокси").fill(PROXY);
   await page.getByRole("button", { name: "Дальше" }).click();
   await page.getByRole("button", { name: "Пропустить" }).click({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "Clod Helper готов" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Relab VPN готов" })).toBeVisible({ timeout: 10_000 });
 });
 
 // ─── Шаг 3: «Готово» без прокрутки ──────────────────────────────
@@ -634,7 +634,7 @@ for (const [w, h] of [
     await expect(page.getByRole("heading", { name: "Всё работает" })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("Сайт Claude открывается")).toBeVisible();
     await noScroll(page);
-    await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeInViewport({ ratio: 1 });
   });
 
   test(`«Готово» на ${w}x${h} без прокрутки: стоит всё, включено всё девять`, async ({ page }) => {
@@ -647,7 +647,7 @@ for (const [w, h] of [
     await expect(page.getByRole("heading", { name: "Всё работает" })).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(300);
     await noScroll(page);
-    await expect(page.getByRole("button", { name: "Открыть Clod Helper" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Открыть Relab VPN" })).toBeInViewport({ ratio: 1 });
   });
 
   test(`«Готово» на ${w}x${h} без прокрутки: не включились Telegram и VS Code`, async ({ page }) => {
@@ -730,7 +730,7 @@ test("«Готово» на 600 px: без рисунка панели зада�
   await sw(page, "Claude Code и терминал").click();
   await enableBtn(page).click();
   await expect(page.getByRole("heading", { name: "Всё работает" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Clod Helper включается сам при входе в Windows")).toBeVisible();
+  await expect(page.getByText("Relab VPN включается сам при входе в Windows")).toBeVisible();
   await expect(page.getByRole("list", { name: "Цвет значка" })).toBeVisible();
   await expect(page.getByRole("img", { name: /Угол панели задач Windows/ })).toBeHidden();
   await expect(page.getByText("Значок может спрятаться под")).toBeHidden();

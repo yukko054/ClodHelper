@@ -201,7 +201,7 @@ export function Settings() {
             <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-[12px] text-vb-silver-faint">
               <span>Установлено</span>
               <span className="font-mono text-vb-silver-dim">
-                Clod Helper {appVersion ? `v${appVersion}` : "-"} · мост {health ? `v${health.version}` : "-"}
+                Relab VPN {appVersion ? `v${appVersion}` : "-"} · мост {health ? `v${health.version}` : "-"}
               </span>
             </div>
           }

@@ -60,7 +60,7 @@ export function TrayPopup() {
 
   const loading = status === null;
   const running = status?.running ?? false;
-  // Программу отключили («Отключить Clod Helper»): не «Мост остановлен» с
+  // Программу отключили («Отключить Relab VPN»): не «Мост остановлен» с
   // зелёной «Запустить» - она вернула бы только мост в обход мастера.
   // Включают снова в окне программы (там мастер), как и подсказка значка.
   const off = useSwitchedOffIdle(status);
@@ -249,7 +249,7 @@ export function TrayPopup() {
           <StatusOrb state={trayOrb} size={11} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[14px] font-semibold leading-tight text-vb-fg">
-              {loading ? "Проверяю…" : running ? (problem?.title ?? "Мост активен") : off ? "Clod Helper отключён" : "Мост остановлен"}
+              {loading ? "Проверяю…" : running ? (problem?.title ?? "Мост активен") : off ? "Relab VPN отключён" : "Мост остановлен"}
             </div>
             {/* Кто без моста без связи - целиком, переносом: обрезанное «Claude и Telegram без…» не читается. */}
             <div className={cn("tnum text-[11px] text-vb-silver-faint", stoppedCut ? "leading-snug" : "truncate")}>

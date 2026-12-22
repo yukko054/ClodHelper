@@ -116,7 +116,7 @@ export function BridgeFileNotice({ className }: { className?: string }) {
                 Мост восстановлен
               </div>
               <p className="mt-1 text-[12px] leading-snug text-vb-silver">
-                Его файл удалил антивирус - Clod Helper вернул его из своей копии, всё работает. Чтобы не повторилось,
+                Его файл удалил антивирус - Relab VPN вернул его из своей копии, всё работает. Чтобы не повторилось,
                 добавьте папку моста в исключения антивируса.
               </p>
               <AnimatePresence initial={false}>
@@ -150,8 +150,8 @@ export function BridgeFileNotice({ className }: { className?: string }) {
               </div>
               <p className="mt-1 text-[12px] leading-snug text-vb-silver">
                 {bridgeFile.kind === "no_copy"
-                  ? "Удалён и мост, и его копия внутри Clod Helper - восстановить не из чего."
-                  : "Clod Helper вернул файл моста, но антивирус сразу удалил его снова."}{" "}
+                  ? "Удалён и мост, и его копия внутри Relab VPN - восстановить не из чего."
+                  : "Relab VPN вернул файл моста, но антивирус сразу удалил его снова."}{" "}
                 Пока мост не работает, Claude без интернета - напрямую с вашего IP ничего не уходит.
               </p>
               <ol className="mt-2.5 space-y-2.5 text-[12px] leading-snug text-vb-silver">
@@ -177,8 +177,8 @@ export function BridgeFileNotice({ className }: { className?: string }) {
                   <Num n={3} />
                   <div className="min-w-0 flex-1">
                     {bridgeFile.kind === "no_copy"
-                      ? "Вернитесь и нажмите «Проверить снова». Не вышло - переустановите Clod Helper с сайта (исключение добавьте до установки)."
-                      : "Вернитесь и нажмите «Проверить снова» - Clod Helper восстановит и запустит мост."}
+                      ? "Вернитесь и нажмите «Проверить снова». Не вышло - переустановите Relab VPN с сайта (исключение добавьте до установки)."
+                      : "Вернитесь и нажмите «Проверить снова» - Relab VPN восстановит и запустит мост."}
                     <div className="mt-1.5">
                       <Button variant="primary" size="sm" onClick={() => void retry()} disabled={busy}>
                         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

@@ -653,8 +653,8 @@ export function AppSettingsModal({
                   {storeState === "conflict" && (
                     <p className="px-3.5 pb-2.5 pt-1 text-[11px] leading-snug text-vb-warn" data-testid="store-conflict">
                       {app.store?.conflict === "env"
-                        ? `В Windows задана настройка, которая перебивает прокси для ${app.name}. Clod Helper её не трогает`
-                        : `Другая программа уже задала ${app.name} свою настройку. Clod Helper её не трогает, поэтому прокси не включится`}
+                        ? `В Windows задана настройка, которая перебивает прокси для ${app.name}. Relab VPN её не трогает`
+                        : `Другая программа уже задала ${app.name} свою настройку. Relab VPN её не трогает, поэтому прокси не включится`}
                     </p>
                   )}
                 </Section>
