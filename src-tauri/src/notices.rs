@@ -11,7 +11,7 @@
 
 use serde::{Deserialize, Serialize};
 
-const URL: &str = "https://raw.githubusercontent.com/iimperium-dev/ClodHelper/main/notices.json";
+const URL: &str = "https://raw.githubusercontent.com/yukko054/ClodHelper/main/notices.json";
 
 /// Запись рассылки (как в notices.json).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

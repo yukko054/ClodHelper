@@ -26,7 +26,8 @@ use crate::settings::{self, TelemetryState};
 use crate::telemetry_scrub::{clip_bytes, rust_loc, scrub, scrub_clip, sig, sig_rust, sig_ui, ui_function};
 
 #[cfg(not(debug_assertions))]
-const BASE: &str = "https://stats.clodhelper.com";
+/// Сбор статистики и отчётов в этой сборке отключён.
+const BASE: &str = "";
 const TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Ручной отчёт тяжелее (до 48 КБ): ждём дольше.
@@ -62,7 +63,7 @@ fn base() -> Option<String> {
     }
     #[cfg(not(debug_assertions))]
     {
-        Some(BASE.to_string())
+        (!BASE.is_empty()).then(|| BASE.to_string())
     }
 }
 

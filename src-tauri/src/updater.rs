@@ -1,7 +1,7 @@
 //! Обновление Clod Helper в один клик (без подписи Apple и Microsoft).
 //!
 //! Проверка - по манифесту `latest.json` последнего релиза GitHub
-//! (iimperium-dev/ClodHelper): ссылка `releases/latest/download/…` идёт
+//! (yukko054/ClodHelper): ссылка `releases/latest/download/…` идёт
 //! через сайт и CDN, а не через API - без лимита «60 запросов в час на IP».
 //! Манифест подписан ключом разработчика (ed25519, `latest.json.sig`;
 //! подписывает scripts/publish-release.mjs на его машине - на GitHub
@@ -31,7 +31,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-const REPO: &str = "iimperium-dev/ClodHelper";
+const REPO: &str = "yukko054/ClodHelper";
 
 /// Открытые ключи подписи манифеста (ed25519, base64 сырых 32 байт).
 /// Несколько - на время смены ключа: новый добавить сюда заранее, выпустить

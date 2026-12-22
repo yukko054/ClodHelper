@@ -13,7 +13,7 @@ import { cn } from "../lib/cn";
 import type { UpdateInfo, UpdateProgress } from "../lib/types";
 import { useDialogFocus } from "../lib/useDialogFocus";
 
-const RELEASES = "https://github.com/iimperium-dev/ClodHelper/releases/latest";
+const RELEASES = "https://github.com/yukko054/ClodHelper/releases/latest";
 /** Текст ошибки бэкенда, когда установка уже идёт (автоматическая или из другого окна). */
 const ALREADY = "Обновление уже устанавливается";
 

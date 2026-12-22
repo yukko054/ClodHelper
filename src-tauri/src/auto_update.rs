@@ -1198,7 +1198,7 @@ mod tests {
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].title, "Обновление до 0.9.0 не установилось");
         assert_eq!(items[0].id, "update-failed-0.9.0");
-        assert_eq!(items[0].link.as_deref(), Some("https://github.com/iimperium-dev/ClodHelper/releases/tag/v0.9.0"));
+        assert_eq!(items[0].link.as_deref(), Some("https://github.com/yukko054/ClodHelper/releases/tag/v0.9.0"));
         assert!(!items[0].read);
         // Вторая и третья неудача подряд: счёт растёт; на третьей снова обычное уведомление.
         s.update_attempt = Some(attempt("0.9.0", now, "auto"));
