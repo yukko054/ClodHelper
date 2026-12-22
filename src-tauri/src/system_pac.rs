@@ -92,8 +92,14 @@ pub fn pac_url_with(peek: bool, fb: Option<&str>) -> String {
 
 /// Адрес PAC с запасным путём из настроек, которые стояли до нас.
 pub fn pac_url(peek: bool) -> String {
-    let saved = crate::settings::load().system_pac_saved;
-    pac_url_with(peek, saved.as_ref().and_then(fallback_param).as_deref())
+    let s = crate::settings::load();
+    let base = pac_url_with(peek, s.system_pac_saved.as_ref().and_then(fallback_param).as_deref());
+    // Режим «весь трафик»: браузеры отправляют в мост все сайты, а не только список.
+    if !peek && crate::settings::route_mode(&s) == "all" {
+        format!("{base}&all=1")
+    } else {
+        base
+    }
 }
 
 /// Ручной прокси по видам: `host:port` (один для всего) или в форме WinINet

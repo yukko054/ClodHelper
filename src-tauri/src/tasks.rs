@@ -1747,15 +1747,14 @@ mod route_mode_tests {
     #[test]
     fn empty_mode_means_only_services() {
         let mut s = crate::settings::Settings::default();
-        // Человек не выбирал: игры и прочие программы по переменным идут напрямую.
-        assert_eq!(rules_json(&s)["mode"], "smart");
+        // Relab VPN по умолчанию ведёт через прокси весь трафик.
+        assert_eq!(rules_json(&s)["mode"], "all");
         s.route_mode = Some("smart".into());
         assert_eq!(rules_json(&s)["mode"], "smart");
-        // Явный выбор «Через прокси всё» уважаем.
         s.route_mode = Some("all".into());
         assert_eq!(rules_json(&s)["mode"], "all");
         s.route_mode = Some("что-то странное".into());
-        assert_eq!(rules_json(&s)["mode"], "smart");
+        assert_eq!(rules_json(&s)["mode"], "all");
     }
 
     /// Правила помечены списком прокси моста (пул, затем резервы): мост на
@@ -1827,7 +1826,8 @@ mod claude_code_hosts_tests {
 
     #[test]
     fn smart_mode_keeps_all_claude_code_hosts() {
-        let s = crate::settings::Settings::default();
+        let mut s = crate::settings::Settings::default();
+        s.route_mode = Some("smart".into());
         let rules = rules_json(&s);
         assert_eq!(rules["mode"], "smart");
         let domains = rules["proxy_domains"].as_array().unwrap();
