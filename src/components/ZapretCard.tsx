@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, ExternalLink, FolderOpen, Globe2, Loader2 } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, FolderOpen, Globe2, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "../lib/cn";
 import { fadeInUp } from "../lib/motion";
-import { isWindows } from "../lib/platform";
+import { isMac, isWindows } from "../lib/platform";
 import {
   ZAPRET_DOWNLOAD_URL,
+  ZAPRET_MAC_DOWNLOAD_URL,
   zapretSetDir,
   zapretSetStrategy,
   zapretStart,
@@ -19,10 +20,11 @@ import {
 const folderName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 /*
-  Обход блокировок YouTube и Discord: zapret-discord-youtube (Flowseal).
-  Своих файлов программа не хранит - человек указывает распакованную папку,
-  а Clod Helper поднимает выбранную стратегию от администратора. Адреса
-  прокси из пула перед запуском дописываются в исключения zapret: мост
+  Обход блокировок YouTube и Discord через zapret (Flowseal).
+  Windows - папка zapret-discord-youtube: стратегия general*.bat запускается от
+  администратора. macOS - ZapretMac из «Программ»: программа сама находит его,
+  при первом запуске ставит службу и дальше управляет стратегией и utunws.
+  Перед запуском адреса прокси из пула дописываются в исключения zapret: мост
   продолжает ходить через прокси, остальное zapret отпускает напрямую.
 */
 export function ZapretCard() {
@@ -54,7 +56,7 @@ export function ZapretCard() {
     return () => window.removeEventListener("mousedown", close);
   }, [openList]);
 
-  if (!isWindows) return null;
+  if (!isWindows && !isMac) return null;
 
   const pick = async () => {
     setError(null);
@@ -99,8 +101,19 @@ export function ZapretCard() {
     }
   };
 
-  const openSite = () => void import("@tauri-apps/plugin-opener").then((m) => m.openUrl(ZAPRET_DOWNLOAD_URL));
+  const openSite = () =>
+    void import("@tauri-apps/plugin-opener").then((m) => m.openUrl(isMac ? ZAPRET_MAC_DOWNLOAD_URL : ZAPRET_DOWNLOAD_URL));
   const ready = !!st?.available && !!st.strategy;
+  const missing =
+    st?.problem ??
+    (isMac
+      ? "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»."
+      : "Скачайте архив zapret-discord-youtube, распакуйте и укажите папку — Clod Helper запустит выбранную стратегию сам.");
+  const hint = isMac
+    ? st?.install_needed
+      ? "Первый запуск установит ZapretMac и попросит пароль администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает."
+      : "Запуск попросит пароль администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает."
+    : "Запуск попросит права администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает.";
 
   return (
     <motion.section variants={fadeInUp} className="surface-card mt-3 overflow-hidden">
@@ -120,7 +133,7 @@ export function ZapretCard() {
               )}
             </div>
             <div className="mt-0.5 text-[12px] leading-snug text-vb-silver-faint">
-              YouTube и Discord через zapret-discord-youtube, без прокси
+              YouTube и Discord через zapret, без прокси
             </div>
           </div>
         </div>
@@ -129,39 +142,53 @@ export function ZapretCard() {
           <div className="mt-3 text-[12px] text-vb-silver-faint">Проверяю…</div>
         ) : !st.available ? (
           <>
-            <p className="mt-3 text-[12.5px] leading-relaxed text-vb-silver">
-              {st.problem ??
-                "Скачайте архив zapret-discord-youtube, распакуйте и укажите папку — Clod Helper запустит выбранную стратегию сам."}
-            </p>
+            <p className="mt-3 text-[12.5px] leading-relaxed text-vb-silver">{missing}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => void pick()}>
-                <FolderOpen className="h-3.5 w-3.5" />
-                Выбрать папку
-              </Button>
-              <Button variant="secondary" size="sm" onClick={openSite}>
-                <ExternalLink className="h-3.5 w-3.5" />
-                Скачать zapret
-              </Button>
+              {isWindows ? (
+                <>
+                  <Button variant="primary" size="sm" disabled={busy} onClick={() => void pick()}>
+                    <FolderOpen className="h-3.5 w-3.5" />
+                    Выбрать папку
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={openSite}>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Скачать zapret
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="primary" size="sm" onClick={openSite}>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Скачать ZapretMac
+                  </Button>
+                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => void load()}>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Проверить снова
+                  </Button>
+                </>
+              )}
             </div>
           </>
         ) : (
           <>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-vb-border bg-vb-surface-2/50 px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-[11px] text-vb-silver-faint">Папка</div>
-                <div className="truncate text-[12.5px] font-medium text-vb-fg" title={st.dir ?? ""}>
-                  {folderName(st.dir ?? "")}
+            {isWindows && (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-vb-border bg-vb-surface-2/50 px-3 py-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] text-vb-silver-faint">Папка</div>
+                  <div className="truncate text-[12.5px] font-medium text-vb-fg" title={st.dir ?? ""}>
+                    {folderName(st.dir ?? "")}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void pick()}
+                  className="shrink-0 rounded-md px-2 py-1 text-[11.5px] font-medium text-vb-silver transition-colors hover:bg-vb-surface-2 hover:text-vb-fg disabled:opacity-40"
+                >
+                  Сменить
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void pick()}
-                className="shrink-0 rounded-md px-2 py-1 text-[11.5px] font-medium text-vb-silver transition-colors hover:bg-vb-surface-2 hover:text-vb-fg disabled:opacity-40"
-              >
-                Сменить
-              </button>
-            </div>
+            )}
 
             <div className="relative mt-2.5" ref={listRef}>
               <div className="mb-1 text-[11px] text-vb-silver-faint">Стратегия</div>
@@ -235,10 +262,7 @@ export function ZapretCard() {
               </Button>
             </div>
 
-            <p className="mt-2.5 text-[11px] leading-snug text-vb-silver-faint">
-              Запуск попросит права администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он
-              их не трогает.
-            </p>
+            <p className="mt-2.5 text-[11px] leading-snug text-vb-silver-faint">{hint}</p>
           </>
         )}
 

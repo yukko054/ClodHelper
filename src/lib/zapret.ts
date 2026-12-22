@@ -1,24 +1,30 @@
 import { invoke } from "@tauri-apps/api/core";
 
-/** Страница загрузки zapret-discord-youtube (последний выпуск, Flowseal). */
+/** Страница загрузки zapret-discord-youtube (Windows, выпуски Flowseal). */
 export const ZAPRET_DOWNLOAD_URL = "https://github.com/Flowseal/zapret-discord-youtube/releases/latest";
 
-/** Состояние раздела «Обход блокировок» в «Инструментах» (Windows). */
+/** Страница загрузки ZapretMac (macOS, выпуски Flowseal). */
+export const ZAPRET_MAC_DOWNLOAD_URL =
+  "https://github.com/Flowseal/zapret-mac-discord-youtube/releases/latest";
+
+/** Состояние раздела «Обход блокировок» в «Инструментах» (Windows и macOS). */
 export interface ZapretStatus {
-  /** Обход работает только в Windows (WinDivert). */
+  /** Обход работает в Windows и macOS. */
   supported: boolean;
-  /** Выбранная папка zapret или null. */
+  /** Windows: выбранная папка zapret; на macOS null. */
   dir: string | null;
-  /** В папке есть bin\winws2.exe и хотя бы одна стратегия general*.bat. */
+  /** Движок найден: Windows - папка zapret, macOS - ZapretMac. */
   available: boolean;
-  /** Стратегии папки в порядке показа. */
+  /** Стратегии в порядке показа. */
   strategies: string[];
   /** Выбранная стратегия (или стратегия по умолчанию, или первая). */
   strategy: string | null;
-  /** Процесс winws2.exe сейчас запущен. */
+  /** Процесс обхода сейчас запущен: winws2.exe или utunws. */
   running: boolean;
-  /** Что не так с папкой - короткий текст для человека. */
+  /** Что не так - короткий текст для человека. */
   problem: string | null;
+  /** macOS: ZapretMac найден, но служба ещё не установлена - первый запуск установит её. */
+  install_needed: boolean;
 }
 
 /** Папка zapret, стратегии и запущен ли winws2.exe. */

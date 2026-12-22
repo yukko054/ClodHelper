@@ -1,13 +1,17 @@
-// На macOS/Linux раздел выключен: код живёт для Windows и тестов на любой ОС.
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
-
-//! Обход блокировок YouTube и Discord через zapret-discord-youtube (Flowseal,
-//! Windows): запуск выбранной стратегии `general*.bat` с правами
-//! администратора и остановка `winws2.exe`.
+//! Обход блокировок YouTube и Discord через zapret: Windows и macOS.
 //!
-//! Файлы zapret программа не хранит: человек скачивает архив с GitHub и
-//! указывает распакованную папку. Так стратегии и списки обновляются вместе с
-//! проектом Flowseal, а в нашу сборку не попадают бинарники WinDivert.
+//! Windows - Flowseal/zapret-discord-youtube: человек указывает распакованную
+//! папку, программа запускает выбранную стратегию `general*.bat` от
+//! администратора (WinDivert) и останавливает `winws2.exe`.
+//!
+//! macOS - Flowseal/zapret-mac-discord-youtube (ZapretMac): человек скачивает
+//! и кладёт в «Программы» приложение ZapretMac. Программа находит его сама,
+//! при первом запуске устанавливает службу (скрипты Payload, LaunchDaemon) и
+//! дальше управляет стратегией и службой `utunws`. Установка и запуск - через
+//! `osascript` с правами администратора (одно окно пароля).
+//!
+//! Файлы zapret в нашу сборку не входят: так стратегии и списки обновляются
+//! вместе с проектами Flowseal.
 //!
 //! Перед запуском адреса прокси из пула (IPv4 и IPv6) дописываются в
 //! `lists/ipset-exclude-user.txt` отдельным блоком: zapret не фильтрует
@@ -18,38 +22,53 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-/// Стратегия по умолчанию, если человек не выбирал.
+/// Стратегия Windows по умолчанию, если человек не выбирал.
+#[cfg(any(target_os = "windows", test))]
 const DEFAULT_STRATEGY: &str = "general.bat";
+/// Стратегия macOS по умолчанию (id из strategies.tsv).
+const MAC_DEFAULT_ID: &str = "general-simple-fake";
 /// Метки блока адресов прокси в `lists/ipset-exclude-user.txt`.
 const EXCLUDE_BEGIN: &str = "# Clod Helper: прокси — не обходить (начало)";
 const EXCLUDE_END: &str = "# Clod Helper: прокси — не обходить (конец)";
+/// macOS: куда ZapretMac ставит служебные файлы (root-owned).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const MAC_PAYLOAD: &str = "/Library/Application Support/ZapretMac";
 
 /// Состояние раздела для интерфейса.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ZapretStatus {
-    /// Обход блокировок работает только в Windows (WinDivert).
+    /// Обход работает в Windows и macOS.
     pub supported: bool,
-    /// Выбранная папка zapret (или None).
+    /// Windows: выбранная папка zapret. На macOS не используется (None).
     pub dir: Option<String>,
-    /// В папке есть bin\winws2.exe и хотя бы одна стратегия general*.bat.
+    /// Движок найден: Windows - папка с bin\winws2.exe и стратегиями;
+    /// macOS - установленный ZapretMac или приложение ZapretMac в «Программах».
     pub available: bool,
-    /// Стратегии папки в порядке показа.
+    /// Стратегии в порядке показа.
     pub strategies: Vec<String>,
     /// Выбранная стратегия (или стратегия по умолчанию, или первая).
     pub strategy: Option<String>,
-    /// Процесс winws2.exe сейчас запущен.
+    /// Процесс обхода сейчас запущен: winws2.exe (Windows) или utunws (macOS).
     pub running: bool,
-    /// Что не так с папкой - короткий текст для человека.
+    /// Что не так - короткий текст для человека.
     pub problem: Option<String>,
+    /// macOS: приложение ZapretMac найдено, но служба ещё не установлена -
+    /// первый запуск установит её (одно окно пароля).
+    #[serde(default)]
+    pub install_needed: bool,
 }
 
+// ─── Windows: папка zapret и стратегии general*.bat ─────────────
+
 /// Есть ли в папке бинарь zapret (bin\winws2.exe).
+#[cfg(any(target_os = "windows", test))]
 pub fn has_winws(dir: &Path) -> bool {
     dir.join("bin").join("winws2.exe").is_file()
 }
 
-/// Стратегии папки: файлы general*.bat в корне, general.bat первым,
+/// Стратегии папки Windows: файлы general*.bat в корне, general.bat первым,
 /// остальные - в естественном порядке (ALT2 раньше ALT10).
+#[cfg(any(target_os = "windows", test))]
 pub fn strategies_in(dir: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut names: Vec<String> = entries
@@ -70,8 +89,8 @@ pub fn strategies_in(dir: &Path) -> Vec<String> {
 }
 
 /// Сравнение строк с числами по величине: «ALT2» раньше «ALT10».
+#[cfg(any(target_os = "windows", test))]
 fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
-    use std::cmp::Ordering;
     let (a, b) = (a.to_lowercase(), b.to_lowercase());
     let (ab, bb) = (a.as_bytes(), b.as_bytes());
     let (mut i, mut j) = (0, 0);
@@ -97,10 +116,11 @@ fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
             j += 1;
         }
     }
-    ab.len().saturating_sub(i).cmp(&bb.len().saturating_sub(j)).then(Ordering::Equal)
+    ab.len().saturating_sub(i).cmp(&bb.len().saturating_sub(j))
 }
 
-/// Проверка папки zapret. Ok - стратегии в порядке показа, Err - что не так.
+/// Проверка папки Windows. Ok - стратегии в порядке показа, Err - что не так.
+#[cfg(any(target_os = "windows", test))]
 pub fn inspect(dir: &Path) -> Result<Vec<String>, String> {
     if !dir.is_dir() {
         return Err("Папка не найдена. Укажите папку с распакованным zapret-discord-youtube.".into());
@@ -115,8 +135,9 @@ pub fn inspect(dir: &Path) -> Result<Vec<String>, String> {
     Ok(strategies)
 }
 
-/// Какая стратегия действует: сохранённая, если она ещё есть в папке; иначе
-/// general.bat, иначе первая.
+/// Какая стратегия Windows действует: сохранённая, если она ещё есть в
+/// папке; иначе general.bat, иначе первая.
+#[cfg(any(target_os = "windows", test))]
 pub fn choose_strategy(available: &[String], saved: Option<&str>) -> Option<String> {
     if let Some(saved) = saved {
         if let Some(hit) = available.iter().find(|x| x.eq_ignore_ascii_case(saved.trim())) {
@@ -129,7 +150,8 @@ pub fn choose_strategy(available: &[String], saved: Option<&str>) -> Option<Stri
     available.first().cloned()
 }
 
-/// Состояние по настройкам и факту запуска (без диска - для тестов и UI).
+/// Состояние Windows по настройкам и факту запуска (без диска - для тестов).
+#[cfg(any(target_os = "windows", test))]
 pub fn build_status(supported: bool, dir: Option<&str>, saved: Option<&str>, running: bool) -> ZapretStatus {
     let mut st = ZapretStatus {
         supported,
@@ -139,6 +161,7 @@ pub fn build_status(supported: bool, dir: Option<&str>, saved: Option<&str>, run
         strategy: None,
         running,
         problem: None,
+        install_needed: false,
     };
     let Some(dir) = dir.map(str::trim).filter(|d| !d.is_empty()) else { return st };
     st.dir = Some(dir.to_string());
@@ -153,68 +176,49 @@ pub fn build_status(supported: bool, dir: Option<&str>, saved: Option<&str>, run
     st
 }
 
-// ─── Состояние и запись настроек ────────────────────────────────
+// ─── macOS: стратегии ZapretMac ─────────────────────────────────
 
-fn status_of(s: &crate::settings::Settings) -> ZapretStatus {
-    #[cfg(target_os = "windows")]
-    let running = running();
-    #[cfg(not(target_os = "windows"))]
-    let running = false;
-    build_status(cfg!(target_os = "windows"), s.zapret_dir.as_deref(), s.zapret_strategy.as_deref(), running)
+/// Разбор `strategies.tsv` ZapretMac: строки «id<TAB>имя».
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_mac_strategies(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let mut it = line.splitn(2, '\t');
+            let id = it.next()?.trim();
+            let name = it.next()?.trim();
+            (!id.is_empty() && !name.is_empty()).then(|| (id.to_string(), name.to_string()))
+        })
+        .collect()
 }
 
-/// Текущее состояние раздела.
-pub fn status() -> ZapretStatus {
-    status_of(&crate::settings::load())
-}
-
-/// Выбрать папку zapret (None - забыть). Папка проверяется до записи: без
-/// bin\winws2.exe и стратегий она не сохраняется.
-pub fn set_dir(path: Option<String>) -> Result<ZapretStatus, String> {
-    let path = path.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
-    let strategies = match &path {
-        Some(p) => Some(inspect(Path::new(p))?),
-        None => None,
-    };
-    let s = crate::settings::with_settings(|s| {
-        s.zapret_dir = path.clone();
-        match &strategies {
-            Some(list) => {
-                let saved_ok = s
-                    .zapret_strategy
-                    .as_deref()
-                    .is_some_and(|cur| list.iter().any(|x| x.eq_ignore_ascii_case(cur.trim())));
-                if !saved_ok {
-                    s.zapret_strategy = choose_strategy(list, None);
-                }
-            }
-            None => s.zapret_strategy = None,
+/// Выбор стратегии macOS: сохранённая может быть именем для человека или id;
+/// иначе general (SIMPLE FAKE) (id general-simple-fake), иначе первая.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn mac_choose(pairs: &[(String, String)], saved: Option<&str>) -> Option<(String, String)> {
+    if let Some(saved) = saved.map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(hit) = pairs
+            .iter()
+            .find(|(id, name)| name.eq_ignore_ascii_case(saved) || id.eq_ignore_ascii_case(saved))
+        {
+            return Some(hit.clone());
         }
-        Ok(())
-    })?;
-    Ok(status_of(&s))
+    }
+    if let Some(def) = pairs.iter().find(|(id, _)| id.eq_ignore_ascii_case(MAC_DEFAULT_ID)) {
+        return Some(def.clone());
+    }
+    pairs.first().cloned()
 }
 
-/// Выбрать стратегию из папки zapret.
-pub fn set_strategy(name: String) -> Result<ZapretStatus, String> {
-    let s = crate::settings::load();
-    let dir = s
-        .zapret_dir
-        .clone()
-        .ok_or_else(|| "Сначала укажите папку zapret-discord-youtube.".to_string())?;
-    let strategies = inspect(Path::new(&dir))?;
-    let found = strategies
-        .iter()
-        .find(|x| x.eq_ignore_ascii_case(name.trim()))
-        .cloned()
-        .ok_or_else(|| "Такой стратегии в папке zapret нет.".to_string())?;
-    let s = crate::settings::set_zapret_strategy(found)?;
-    Ok(status_of(&s))
+/// Однократная кавычка для sh: «it's» → `'it'\''s'`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn sh_single_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-// ─── Процесс winws2 ─────────────────────────────────────────────
+// ─── Процесс обхода ─────────────────────────────────────────────
 
-/// Имя процесса winws2.exe (zapret2) или winws.exe (прежний zapret).
+/// Имя процесса Windows-winws (zapret2) или прежнего zapret.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn is_winws_name(name: &str) -> bool {
     matches!(
         name.trim().to_ascii_lowercase().as_str(),
@@ -223,6 +227,7 @@ fn is_winws_name(name: &str) -> bool {
 }
 
 /// PID-ы запущенных winws2.exe / winws.exe.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn winws_pids() -> Vec<u32> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
     let mut sys = System::new();
@@ -234,12 +239,8 @@ pub fn winws_pids() -> Vec<u32> {
         .collect()
 }
 
-/// Запущен ли winws2.exe.
-pub fn running() -> bool {
-    !winws_pids().is_empty()
-}
-
-/// В elevated-процессе: остановить все winws2.exe.
+/// В elevated-процессе Windows: остановить все winws2.exe.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn stop_elevated() -> Result<serde_json::Value, String> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
     let mut sys = System::new();
@@ -253,8 +254,8 @@ pub fn stop_elevated() -> Result<serde_json::Value, String> {
     Ok(serde_json::json!({ "killed": killed }))
 }
 
-/// В elevated-процессе: запустить выбранную стратегию. general*.bat сами
-/// поднимают winws2.exe и завершаются; cmd нужен, чтобы исполнить bat.
+/// В elevated-процессе Windows: запустить выбранную стратегию. general*.bat
+/// сами поднимают winws2.exe и завершаются; cmd нужен, чтобы исполнить bat.
 #[cfg(target_os = "windows")]
 pub fn run_elevated(dir: &str, strategy: &str) -> Result<serde_json::Value, String> {
     let dir = Path::new(dir);
@@ -276,6 +277,22 @@ pub fn run_elevated(dir: &str, strategy: &str) -> Result<serde_json::Value, Stri
         ));
     }
     Ok(serde_json::json!({ "strategy": strategy.trim() }))
+}
+
+/// Запущен ли движок обхода: winws2.exe (Windows) или utunws (macOS).
+pub fn running() -> bool {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+    let want_utun = cfg!(target_os = "macos");
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::new());
+    sys.processes().values().any(|p| {
+        let name = p.name().to_string_lossy();
+        if want_utun {
+            name.trim().eq_ignore_ascii_case("utunws")
+        } else {
+            is_winws_name(&name)
+        }
+    })
 }
 
 // ─── Исключения для адресов прокси ──────────────────────────────
@@ -366,8 +383,9 @@ pub fn merge_exclude(text: &str, ips: &[String]) -> String {
     out
 }
 
-/// Дописать адреса прокси пула в `lists/ipset-exclude-user.txt`. Возвращает
-/// число адресов в блоке. Список прокси пуст - файл не трогаем.
+/// Дописать адреса прокси пула в `lists/ipset-exclude-user.txt` под `dir`.
+/// На Windows `dir` - папка zapret, на macOS - папка данных ZapretMac.
+/// Возвращает число адресов в блоке. Список прокси пуст - файл не трогаем.
 pub fn apply_proxy_exclusions(dir: &Path, proxy_urls: &[String]) -> Result<usize, String> {
     let hosts = proxy_hosts(proxy_urls);
     if hosts.is_empty() {
@@ -387,81 +405,446 @@ pub fn apply_proxy_exclusions(dir: &Path, proxy_urls: &[String]) -> Result<usize
     Ok(ips.len())
 }
 
-// ─── Запуск и остановка (команды окна) ──────────────────────────
+// ─── Состояние и запись настроек ────────────────────────────────
 
-/// Запустить zapret: проверить папку, дописать прокси в исключения и
-/// поднять выбранную стратегию через окно UAC.
-pub fn start() -> Result<ZapretStatus, String> {
-    #[cfg(not(target_os = "windows"))]
-    {
-        Err("Обход блокировок доступен только в Windows.".into())
-    }
+fn status_of(s: &crate::settings::Settings) -> ZapretStatus {
     #[cfg(target_os = "windows")]
     {
-        if running() {
-            return Ok(status());
-        }
+        build_status(true, s.zapret_dir.as_deref(), s.zapret_strategy.as_deref(), running())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        mac_state(s)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = s;
+        build_status(false, None, None, false)
+    }
+}
+
+/// Текущее состояние раздела.
+pub fn status() -> ZapretStatus {
+    status_of(&crate::settings::load())
+}
+
+/// Windows: выбрать папку zapret (None - забыть). Папка проверяется до
+/// записи: без bin\winws2.exe и стратегий она не сохраняется.
+pub fn set_dir(path: Option<String>) -> Result<ZapretStatus, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let path = path.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
+        let strategies = match &path {
+            Some(p) => Some(inspect(Path::new(p))?),
+            None => None,
+        };
+        let s = crate::settings::with_settings(|s| {
+            s.zapret_dir = path.clone();
+            match &strategies {
+                Some(list) => {
+                    let saved_ok = s
+                        .zapret_strategy
+                        .as_deref()
+                        .is_some_and(|cur| list.iter().any(|x| x.eq_ignore_ascii_case(cur.trim())));
+                    if !saved_ok {
+                        s.zapret_strategy = choose_strategy(list, None);
+                    }
+                }
+                None => s.zapret_strategy = None,
+            }
+            Ok(())
+        })?;
+        Ok(status_of(&s))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = path;
+        Err("На macOS ZapretMac ищется сам в «Программах» - папку указывать не нужно.".into())
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = path;
+        Err("Обход блокировок доступен только в Windows и macOS.".into())
+    }
+}
+
+/// Выбрать стратегию.
+pub fn set_strategy(name: String) -> Result<ZapretStatus, String> {
+    #[cfg(target_os = "windows")]
+    {
         let s = crate::settings::load();
         let dir = s
             .zapret_dir
             .clone()
             .ok_or_else(|| "Сначала укажите папку zapret-discord-youtube.".to_string())?;
         let strategies = inspect(Path::new(&dir))?;
-        let strategy = choose_strategy(&strategies, s.zapret_strategy.as_deref())
-            .ok_or_else(|| "В папке нет стратегий general*.bat.".to_string())?;
-        let proxies = crate::settings::effective_proxies(&s);
-        if let Err(e) = apply_proxy_exclusions(Path::new(&dir), &proxies) {
-            tracing::warn!("zapret: исключения прокси не записались: {e}");
-        }
-        let request = crate::elevate::Request::ZapretRun { dir: dir.clone(), strategy };
-        let outcome = crate::elevate::run("zapret", &request)?;
-        if outcome.cancelled {
-            return Err("Запрос прав администратора отклонён.".into());
-        }
-        let result: Option<serde_json::Value> =
-            outcome.result.as_deref().and_then(|r| serde_json::from_str(r).ok());
-        let ok = outcome.success && result.as_ref().is_some_and(|r| r["ok"] == true);
-        if !ok {
-            let detail = result.as_ref().and_then(|r| r["error"].as_str()).filter(|e| !e.is_empty());
-            return Err(match detail {
-                Some(e) => format!("zapret: {e}"),
-                None => format!("Не удалось запустить zapret ({})", outcome.detail),
-            });
-        }
-        // bat запускает winws2.exe через start - процесс появляется не сразу.
-        for _ in 0..30 {
-            if running() {
-                return Ok(status());
-            }
-            std::thread::sleep(std::time::Duration::from_millis(150));
-        }
-        Err("Стратегия выполнена, но winws2.exe не запустился. Проверьте антивирус и папку zapret.".into())
+        let found = strategies
+            .iter()
+            .find(|x| x.eq_ignore_ascii_case(name.trim()))
+            .cloned()
+            .ok_or_else(|| "Такой стратегии в папке zapret нет.".to_string())?;
+        let s = crate::settings::set_zapret_strategy(found)?;
+        Ok(status_of(&s))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let payload = mac_find_payload()
+            .ok_or_else(|| "ZapretMac не найден. Сначала скачайте и перетащите его в «Программы».".to_string())?;
+        let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
+        let (_, found) = mac_choose(&pairs, Some(name.trim()))
+            .filter(|(id, disp)| id.eq_ignore_ascii_case(name.trim()) || disp.eq_ignore_ascii_case(name.trim()))
+            .ok_or_else(|| "Такой стратегии в ZapretMac нет.".to_string())?;
+        let s = crate::settings::set_zapret_strategy(found)?;
+        Ok(status_of(&s))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        let _ = name;
+        Err("Обход блокировок доступен только в Windows и macOS.".into())
     }
 }
 
-/// Остановить zapret (winws2.exe) через окно UAC.
-pub fn stop() -> Result<ZapretStatus, String> {
-    #[cfg(not(target_os = "windows"))]
-    {
-        Err("Обход блокировок доступен только в Windows.".into())
-    }
+// ─── Запуск и остановка ─────────────────────────────────────────
+
+/// Запустить обход: Windows - стратегия zapret-discord-youtube, macOS -
+/// служба ZapretMac (при первом запуске она устанавливается).
+pub fn start() -> Result<ZapretStatus, String> {
     #[cfg(target_os = "windows")]
     {
+        start_win()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        start_mac()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Err("Обход блокировок доступен только в Windows и macOS.".into())
+    }
+}
+
+/// Остановить обход.
+pub fn stop() -> Result<ZapretStatus, String> {
+    #[cfg(target_os = "windows")]
+    {
+        stop_win()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        stop_mac()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Err("Обход блокировок доступен только в Windows и macOS.".into())
+    }
+}
+
+// ─── Windows: запуск и остановка ────────────────────────────────
+
+#[cfg(target_os = "windows")]
+fn start_win() -> Result<ZapretStatus, String> {
+    if running() {
+        return Ok(status());
+    }
+    let s = crate::settings::load();
+    let dir = s
+        .zapret_dir
+        .clone()
+        .ok_or_else(|| "Сначала укажите папку zapret-discord-youtube.".to_string())?;
+    let strategies = inspect(Path::new(&dir))?;
+    let strategy = choose_strategy(&strategies, s.zapret_strategy.as_deref())
+        .ok_or_else(|| "В папке нет стратегий general*.bat.".to_string())?;
+    let proxies = crate::settings::effective_proxies(&s);
+    if let Err(e) = apply_proxy_exclusions(Path::new(&dir), &proxies) {
+        tracing::warn!("zapret: исключения прокси не записались: {e}");
+    }
+    let request = crate::elevate::Request::ZapretRun { dir: dir.clone(), strategy };
+    let outcome = crate::elevate::run("zapret", &request)?;
+    if outcome.cancelled {
+        return Err("Запрос прав администратора отклонён.".into());
+    }
+    let result: Option<serde_json::Value> =
+        outcome.result.as_deref().and_then(|r| serde_json::from_str(r).ok());
+    let ok = outcome.success && result.as_ref().is_some_and(|r| r["ok"] == true);
+    if !ok {
+        let detail = result.as_ref().and_then(|r| r["error"].as_str()).filter(|e| !e.is_empty());
+        return Err(match detail {
+            Some(e) => format!("zapret: {e}"),
+            None => format!("Не удалось запустить zapret ({})", outcome.detail),
+        });
+    }
+    // bat запускает winws2.exe через start - процесс появляется не сразу.
+    for _ in 0..30 {
+        if running() {
+            return Ok(status());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
+    Err("Стратегия выполнена, но winws2.exe не запустился. Проверьте антивирус и папку zapret.".into())
+}
+
+#[cfg(target_os = "windows")]
+fn stop_win() -> Result<ZapretStatus, String> {
+    if !running() {
+        return Ok(status());
+    }
+    let outcome = crate::elevate::run("zapret-stop", &crate::elevate::Request::ZapretStop)?;
+    if outcome.cancelled {
+        return Err("Запрос прав администратора отклонён.".into());
+    }
+    for _ in 0..20 {
         if !running() {
             return Ok(status());
         }
-        let outcome = crate::elevate::run("zapret-stop", &crate::elevate::Request::ZapretStop)?;
-        if outcome.cancelled {
-            return Err("Запрос прав администратора отклонён.".into());
-        }
-        for _ in 0..20 {
-            if !running() {
-                return Ok(status());
-            }
-            std::thread::sleep(std::time::Duration::from_millis(150));
-        }
-        Err("Не удалось остановить winws2.exe. Закройте его в Диспетчере задач.".into())
+        std::thread::sleep(std::time::Duration::from_millis(150));
     }
+    Err("Не удалось остановить winws2.exe. Закройте его в Диспетчере задач.".into())
+}
+
+// ─── macOS: ZapretMac ───────────────────────────────────────────
+
+/// Папка данных ZapretMac у пользователя (списки, выбранная стратегия).
+#[cfg(target_os = "macos")]
+fn mac_data_dir() -> Option<std::path::PathBuf> {
+    Some(dirs::home_dir()?.join("Library").join("Application Support").join("ZapretMac"))
+}
+
+/// Похожа ли папка на Payload ZapretMac.
+#[cfg(target_os = "macos")]
+fn mac_payload_ok(dir: &Path) -> bool {
+    dir.join("strategies.tsv").is_file()
+        && dir.join("bin").join("utunws").is_file()
+        && dir.join("install.sh").is_file()
+        && dir.join("restart.sh").is_file()
+        && dir.join("stop.sh").is_file()
+        && dir.join("run.sh").is_file()
+}
+
+/// Установленный Payload ZapretMac (root-owned).
+#[cfg(target_os = "macos")]
+fn mac_installed_payload() -> Option<std::path::PathBuf> {
+    let dir = std::path::PathBuf::from(MAC_PAYLOAD);
+    mac_payload_ok(&dir).then_some(dir)
+}
+
+/// Приложение ZapretMac в «Программах» (общее или пользователя).
+#[cfg(target_os = "macos")]
+fn mac_app_payload() -> Option<std::path::PathBuf> {
+    let mut apps = vec![std::path::PathBuf::from("/Applications/ZapretMac.app")];
+    if let Some(home) = dirs::home_dir() {
+        apps.push(home.join("Applications").join("ZapretMac.app"));
+    }
+    apps.into_iter()
+        .map(|app| app.join("Contents").join("Resources").join("Payload"))
+        .find(|p| mac_payload_ok(p))
+}
+
+/// Payload для чтения стратегий: установленный, иначе из приложения.
+#[cfg(target_os = "macos")]
+fn mac_find_payload() -> Option<std::path::PathBuf> {
+    mac_installed_payload().or_else(mac_app_payload)
+}
+
+#[cfg(target_os = "macos")]
+fn mac_state(s: &crate::settings::Settings) -> ZapretStatus {
+    let running = running();
+    let Some(payload) = mac_find_payload() else {
+        return ZapretStatus {
+            supported: true,
+            dir: None,
+            available: false,
+            strategies: Vec::new(),
+            strategy: None,
+            running,
+            problem: Some(
+                "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»."
+                    .into(),
+            ),
+            install_needed: false,
+        };
+    };
+    let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
+    let saved = match s.zapret_strategy.as_deref() {
+        Some(v) => Some(v.to_string()),
+        None => mac_data_dir()
+            .and_then(|d| std::fs::read_to_string(d.join("selected-strategy")).ok())
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty()),
+    };
+    let chosen = mac_choose(&pairs, saved.as_deref());
+    let problem = pairs
+        .is_empty()
+        .then(|| "В ZapretMac нет списка стратегий (strategies.tsv). Переустановите приложение.".to_string());
+    ZapretStatus {
+        supported: true,
+        dir: None,
+        available: !pairs.is_empty(),
+        strategies: pairs.iter().map(|(_, name)| name.clone()).collect(),
+        strategy: chosen.map(|(_, name)| name),
+        running,
+        problem,
+        install_needed: mac_installed_payload().is_none(),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn apple_escape(s: &str) -> String {
+    s.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
+/// Выполнить shell-команду с правами администратора (одно окно пароля).
+#[cfg(target_os = "macos")]
+fn mac_privileged(shell: &str, prompt: &str) -> Result<(), String> {
+    let apple = format!(
+        "do shell script \"{}\" with prompt \"{}\" with administrator privileges",
+        apple_escape(shell),
+        apple_escape(prompt)
+    );
+    let out = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", &apple])
+        .output()
+        .map_err(|e| format!("Не удалось запросить права администратора: {e}"))?;
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    if stderr.contains("-128") {
+        return Err("Запрос пароля отменён".into());
+    }
+    if out.status.success() {
+        return Ok(());
+    }
+    let raw = if stderr.trim().is_empty() {
+        String::from_utf8_lossy(&out.stdout).to_string()
+    } else {
+        stderr.to_string()
+    };
+    let cleaned = raw
+        .trim()
+        .trim_start_matches("execution error: ")
+        .lines()
+        .last()
+        .unwrap_or("")
+        .trim();
+    let detail: String = cleaned.chars().take(200).collect();
+    Err(if detail.is_empty() {
+        "ZapretMac не выполнил операцию.".into()
+    } else {
+        format!("ZapretMac: {detail}")
+    })
+}
+
+/// Выполнить root-скрипт из ZapretMac через одно системное окно пароля.
+#[cfg(target_os = "macos")]
+fn mac_run_privileged(script: &Path, prompt: &str) -> Result<(), String> {
+    let shell = format!("/bin/sh {}", sh_single_quote(&script.to_string_lossy()));
+    mac_privileged(&shell, prompt)
+}
+
+/// Списки и выбранная стратегия в папке пользователя - как их готовит
+/// ZapretMac.app при первом запуске.
+#[cfg(target_os = "macos")]
+fn mac_prepare_user_data(data: &Path, payload: &Path, strategy_id: &str) -> Result<(), String> {
+    let lists = data.join("lists");
+    std::fs::create_dir_all(&lists).map_err(|e| format!("Не удалось создать {}: {e}", lists.display()))?;
+    let defaults = payload.join("default-lists");
+    let entries = std::fs::read_dir(&defaults).map_err(|e| format!("В ZapretMac нет папки списков: {e}"))?;
+    for entry in entries.flatten() {
+        let target = lists.join(entry.file_name());
+        if !target.exists() && entry.path().is_file() {
+            std::fs::copy(entry.path(), &target)
+                .map_err(|e| format!("Не удалось скопировать список {}: {e}", target.display()))?;
+        }
+    }
+    // run.sh проверяет наличие всех восьми списков - пустые не даём остаться.
+    for name in [
+        "list-general.txt",
+        "list-general-user.txt",
+        "list-google.txt",
+        "list-exclude.txt",
+        "list-exclude-user.txt",
+        "ipset-all.txt",
+        "ipset-exclude.txt",
+        "ipset-exclude-user.txt",
+    ] {
+        let path = lists.join(name);
+        if !path.exists() {
+            std::fs::write(&path, b"").map_err(|e| format!("Не удалось создать {}: {e}", path.display()))?;
+        }
+    }
+    std::fs::write(data.join("selected-strategy"), format!("{strategy_id}\n"))
+        .map_err(|e| format!("Не удалось записать стратегию ZapretMac: {e}"))?;
+    let ipset = data.join("ipset-mode");
+    if !ipset.exists() {
+        std::fs::write(&ipset, "none\n").map_err(|e| format!("Не удалось записать режим IPSet: {e}"))?;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn start_mac() -> Result<ZapretStatus, String> {
+    if running() {
+        return Ok(status());
+    }
+    let s = crate::settings::load();
+    let installed = mac_installed_payload();
+    let app_payload = mac_app_payload();
+    let payload = installed
+        .clone()
+        .or_else(|| app_payload.clone())
+        .ok_or_else(|| {
+            "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»."
+                .to_string()
+        })?;
+    let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
+    let (id, name) = mac_choose(&pairs, s.zapret_strategy.as_deref())
+        .ok_or_else(|| "В ZapretMac нет списка стратегий (strategies.tsv). Переустановите приложение.".to_string())?;
+    let data = mac_data_dir().ok_or_else(|| "Не найдена папка пользователя.".to_string())?;
+    mac_prepare_user_data(&data, &payload, &id)?;
+    let proxies = crate::settings::effective_proxies(&s);
+    if let Err(e) = apply_proxy_exclusions(&data, &proxies) {
+        tracing::warn!("zapret: исключения прокси не записались: {e}");
+    }
+    let _ = crate::settings::set_zapret_strategy(name);
+    match installed {
+        Some(_) => {
+            let script = Path::new(MAC_PAYLOAD).join("restart.sh");
+            mac_run_privileged(&script, "Clod Helper запускает обход блокировок.")?;
+        }
+        None => {
+            let payload = app_payload.ok_or_else(|| "Не найдено приложение ZapretMac.".to_string())?;
+            let install = payload.join("install.sh");
+            let shell = format!(
+                "/bin/sh {} {} {}",
+                sh_single_quote(&install.to_string_lossy()),
+                sh_single_quote(&payload.to_string_lossy()),
+                sh_single_quote(&data.to_string_lossy())
+            );
+            mac_privileged(&shell, "Clod Helper устанавливает обход блокировок (ZapretMac).")
+                .map_err(|e| e.replace("ZapretMac:", "Не удалось установить ZapretMac:"))?;
+        }
+    }
+    // install.sh/restart.sh запускают службу; utunws появляется не сразу.
+    for _ in 0..50 {
+        if running() {
+            return Ok(status());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    Err("Служба запущена, но utunws не появился. Откройте ZapretMac и проверьте его меню.".into())
+}
+
+#[cfg(target_os = "macos")]
+fn stop_mac() -> Result<ZapretStatus, String> {
+    if !running() {
+        return Ok(status());
+    }
+    let script = Path::new(MAC_PAYLOAD).join("stop.sh");
+    mac_run_privileged(&script, "Clod Helper останавливает обход блокировок.")?;
+    for _ in 0..30 {
+        if !running() {
+            return Ok(status());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    Err("Не удалось остановить utunws. Запустите stop.sh из /Library/Application Support/ZapretMac вручную.".into())
 }
 
 #[cfg(test)]
@@ -550,7 +933,7 @@ mod tests {
     #[test]
     fn status_without_dir_and_with_bad_dir() {
         let none = build_status(true, None, None, false);
-        assert!(!none.available && none.dir.is_none() && none.problem.is_none());
+        assert!(!none.available && none.dir.is_none() && none.problem.is_none() && !none.install_needed);
 
         let bad = build_status(true, Some("/нет/такой/папки"), None, false);
         assert!(!bad.available);
@@ -568,6 +951,40 @@ mod tests {
     }
 
     #[test]
+    fn mac_strategies_tsv_and_choice() {
+        let tsv = "general\tgeneral\ngeneral-alt2\tgeneral (ALT2)\n\ngeneral-simple-fake\tgeneral (SIMPLE FAKE)\nбитая строка без таба\n";
+        let pairs = parse_mac_strategies(tsv);
+        assert_eq!(
+            pairs,
+            vec![
+                ("general".to_string(), "general".to_string()),
+                ("general-alt2".to_string(), "general (ALT2)".to_string()),
+                ("general-simple-fake".to_string(), "general (SIMPLE FAKE)".to_string()),
+            ]
+        );
+        // Сохранено имя для человека - находим по имени.
+        let by_name = mac_choose(&pairs, Some("general (ALT2)")).unwrap();
+        assert_eq!(by_name, ("general-alt2".into(), "general (ALT2)".into()));
+        // Сохранён id - находим по id.
+        let by_id = mac_choose(&pairs, Some("general-alt2")).unwrap();
+        assert_eq!(by_id.0, "general-alt2");
+        // Неизвестная или пустая - стратегия по умолчанию general-simple-fake.
+        assert_eq!(mac_choose(&pairs, Some("нет такой")).unwrap().0, "general-simple-fake");
+        assert_eq!(mac_choose(&pairs, None).unwrap().0, "general-simple-fake");
+        // Без стратегии по умолчанию - первая.
+        let only = parse_mac_strategies("general\tgeneral\ngeneral-alt\tgeneral (ALT)\n");
+        assert_eq!(mac_choose(&only, None).unwrap().0, "general");
+        assert_eq!(mac_choose(&[], None), None);
+    }
+
+    #[test]
+    fn shell_and_apple_quoting() {
+        assert_eq!(sh_single_quote("/a b/run.sh"), "'/a b/run.sh'");
+        assert_eq!(sh_single_quote("/it's/x"), "'/it'\\''s/x'");
+        assert_eq!(apple_escape("a\"b\\c"), "a\\\"b\\\\c");
+    }
+
+    #[test]
     fn merge_exclude_keeps_user_lines_and_replaces_our_block() {
         let user = "203.0.113.113/32\n# моя сеть\n10.0.0.0/8\n";
         let first = merge_exclude(user, &["5.6.7.8".into(), "1.2.3.4".into(), "1.2.3.4".into()]);
@@ -575,14 +992,12 @@ mod tests {
         let block = format!("{EXCLUDE_BEGIN}\n1.2.3.4\n5.6.7.8\n{EXCLUDE_END}\n");
         assert!(first.ends_with(&block), "{first}");
 
-        // Повторный вызов с новыми адресами заменяет только наш блок.
         let second = merge_exclude(&first, &["9.9.9.9".into()]);
         assert!(second.starts_with("203.0.113.113/32\n# моя сеть\n10.0.0.0/8\n"));
         assert!(!second.contains("1.2.3.4"));
         assert!(second.ends_with(&format!("{EXCLUDE_BEGIN}\n9.9.9.9\n{EXCLUDE_END}\n")));
         assert_eq!(second.matches(EXCLUDE_BEGIN).count(), 1);
 
-        // Пустой список убирает наш блок, чужие строки остаются.
         let cleared = merge_exclude(&second, &[]);
         assert_eq!(cleared, "203.0.113.113/32\n# моя сеть\n10.0.0.0/8\n");
     }
@@ -612,7 +1027,6 @@ mod tests {
         assert!(text.starts_with("203.0.113.113/32\n"));
         assert!(text.contains("\n25.10.20.30\n"));
         // Без прокси файл не меняется.
-        fs::write(lists.join("other.txt"), "x").unwrap();
         let before = fs::read_to_string(lists.join("ipset-exclude-user.txt")).unwrap();
         assert_eq!(apply_proxy_exclusions(&dir, &[]).unwrap(), 0);
         assert_eq!(fs::read_to_string(lists.join("ipset-exclude-user.txt")).unwrap(), before);

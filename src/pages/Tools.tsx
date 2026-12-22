@@ -1172,7 +1172,7 @@ export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
     >
       <motion.header variants={fadeInUp}>
         <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-vb-fg">Инструменты</h1>
-        <p className="mt-1 text-[12.5px] text-vb-silver-faint">{isWindows ? "Разовые действия и обход блокировок" : "Разовые действия для Claude"}</p>
+        <p className="mt-1 text-[12.5px] text-vb-silver-faint">{isWindows || isMac ? "Разовые действия и обход блокировок" : "Разовые действия для Claude"}</p>
       </motion.header>
       <div className="mt-5">
         {/* Linux: очистка знает папки Claude Desktop только Windows и macOS. */}

@@ -68,8 +68,7 @@
   ?reportlimit (429) и ?reportbusy (503) - ошибка отправки; ?reportslow - отправка 11 секунд (строку про
   запасной путь видно с 8-й по 11-ю секунду, тест успевает её застать); __reportNonces.
   ?reportfail - отправка отчёта падает; ?previewslow - telemetry_report_preview отвечает за 800 мс (обычно за 20 мс: как настоящий вызов, уже не в том же щелчке); window.__privacy(), __reports, __uiErrors - для тестов.
-  ?idle - через мост ничего не включено (строка «Через прокси сейчас ничего не идёт» на Обзоре);
-  ?idle&noclaude - то же, и Claude Desktop не установлен; «Включить Claude Desktop» убирает строку.
+  ?idle - через мост ничего не включено (строка «Через прокси сейчас ничего не идёт» на Обзоре); ?idle&noclaude - то же, и Claude Desktop не установлен; «Включить Claude Desktop» убирает строку.
   ?claudedirect - Claude Desktop открыт без прокси («Открыть» предлагает перезапуск); ?relaunchfail - перезапуск не вышел.
   ?deeplink - программа открыта ссылкой clodhelper://add?key=... (купленный прокси, новый адрес); ?deeplink=update - тот же адрес уже в пуле, ?deeplink=fail - магазин не ответил.
   ?shopproxy - в пуле прокси из магазина со сроком, ?shopproxy=expired - срок прошёл, прокси не отвечает.
@@ -1057,7 +1056,7 @@
     window.__emit("shop:link", null);
   };
   const shopHost = params.get("deeplink") === "update" ? "185.68.187.138:8000" : "45.142.7.19:8000";
-  let zapret = { supported: true, dir: null, available: false, strategies: [], strategy: null, running: false, problem: null };
+  let zapret = params.has("zapretmac") ? { supported: true, dir: null, available: true, install_needed: true, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null } : { supported: true, dir: null, available: false, install_needed: false, strategies: [], strategy: null, running: false, problem: win ? null : "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»." };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
     transformCallback: (cb) => {
@@ -2024,11 +2023,11 @@
       // Обход блокировок (zapret-discord-youtube): ?zapretbad - папка не подходит, ?zapretfail - включение падает.
       if (cmd === "zapret_status") return structuredClone(zapret);
       if (cmd === "zapret_set_dir") {
-        zapret = args.path && !params.has("zapretbad") ? { ...zapret, dir: args.path, available: true, problem: null, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat" } : { ...zapret, dir: null, available: false, problem: args.path ? "В папке нет bin\\winws2.exe." : null, strategies: [], strategy: null };
+        zapret = args.path && !params.has("zapretbad") ? { ...zapret, dir: args.path, available: true, install_needed: false, problem: null, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat" } : { ...zapret, dir: null, available: false, install_needed: false, problem: args.path ? "В папке нет bin\\winws2.exe." : null, strategies: [], strategy: null };
         return structuredClone(zapret);
       }
       if (cmd === "zapret_set_strategy") { zapret.strategy = args.name; return structuredClone(zapret); }
-      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; zapret.running = true; return structuredClone(zapret); }
+      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; zapret.running = true; zapret.install_needed = false; return structuredClone(zapret); }
       if (cmd === "zapret_stop") { zapret.running = false; return structuredClone(zapret); }
       if (cmd in R) return structuredClone(R[cmd]);
       if (cmd in SITES) return structuredClone(SITES[cmd]);
