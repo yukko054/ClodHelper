@@ -16,10 +16,11 @@ import type {
   TransferCounts,
 } from "../lib/types";
 
-const EXT = "clodhelper";
-const FILTERS = [{ name: "Настройки Relab VPN", extensions: [EXT] }];
+const EXT = "relabvpn";
+const LEGACY_EXT = "clodhelper";
+const FILTERS = [{ name: "Настройки Relab VPN", extensions: [EXT, LEGACY_EXT] }];
 
-const NOT_OURS = "Это не файл настроек Relab VPN. Нужен файл с расширением .clodhelper";
+const NOT_OURS = "Это не файл настроек Relab VPN. Нужен файл с расширением .relabvpn";
 const NO_PASSWORDS = "Логины и пароли прокси придётся ввести заново";
 const TOO_NEW = "Файл сохранён более новой версией программы, обновите Relab VPN";
 const NOT_YET = "Перенос настроек появится в следующей версии программы";
@@ -62,7 +63,7 @@ function baseName(path: string): string {
 function defaultName(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
-  return `clod-helper-настройки-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${EXT}`;
+  return `relab-vpn-настройки-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${EXT}`;
 }
 
 /** «28 ноября» (с годом, если файл не этого года); пусто, если дата не читается. */

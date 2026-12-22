@@ -1,6 +1,7 @@
-//! Перенос настроек на другой компьютер одним файлом `.clodhelper`.
+//! Перенос настроек на другой компьютер одним файлом `.relabvpn`.
+//! Старые файлы `.clodhelper` тоже читаются.
 //!
-//! Формат: JSON UTF-8 `{ format: "clodhelper-settings", version: 1, saved_at,
+//! Формат: JSON UTF-8 `{ format: "relabvpn-settings", version: 1, saved_at,
 //! computer, app_version, with_secrets, data, sig }`. `sig` - SHA-256 (hex)
 //! канонического `data` (ключи по алфавиту, без пробелов): защита от порчи,
 //! не от подделки. Ссылки на прокси внутри `data` - адресом «хост:порт», а
@@ -26,7 +27,9 @@ use crate::apps::{AppProfile, LaunchKind};
 use crate::browser_ext::BypassApp;
 use crate::settings::{self, proxy_addr_key, Settings, SiteEntry};
 
-pub const FORMAT: &str = "clodhelper-settings";
+pub const FORMAT: &str = "relabvpn-settings";
+/// Формат прежних файлов Clod Helper - принимаем при загрузке.
+pub const FORMAT_LEGACY: &str = "clodhelper-settings";
 pub const VERSION: u64 = 1;
 /// Ошибка «не наш файл» - ровно эта строка (окно знает её).
 pub const BAD_FILE: &str = "bad_file";
@@ -185,7 +188,7 @@ pub fn parse(text: &str) -> Result<Parsed, String> {
     let bad = || BAD_FILE.to_string();
     let v: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| bad())?;
     let obj = v.as_object().ok_or_else(bad)?;
-    if obj.get("format").and_then(Value::as_str) != Some(FORMAT) {
+    if !matches!(obj.get("format").and_then(Value::as_str), Some(FORMAT) | Some(FORMAT_LEGACY)) {
         return Err(bad());
     }
     let version = obj.get("version").and_then(Value::as_u64).filter(|v| *v >= 1).ok_or_else(bad)?;
@@ -828,7 +831,7 @@ mod tests {
             "garbage".to_string(),
             "[]".to_string(),
             r#"{"format":"other","version":1}"#.to_string(),
-            r#"{"format":"clodhelper-settings","version":1,"data":{},"sig":"00"}"#.to_string(),
+            r#"{"format":"relabvpn-settings","version":1,"data":{},"sig":"00"}"#.to_string(),
         ] {
             assert_eq!(parse(&text).unwrap_err(), BAD_FILE, "{text}");
         }
@@ -843,7 +846,7 @@ mod tests {
 
     #[test]
     fn newer_format_is_not_parsed() {
-        let text = r#"{"format":"clodhelper-settings","version":9,"saved_at":"2027-01-01T00:00:00Z","computer":"PC","with_secrets":true,"data":"новое"}"#;
+        let text = r#"{"format":"relabvpn-settings","version":9,"saved_at":"2027-01-01T00:00:00Z","computer":"PC","with_secrets":true,"data":"новое"}"#;
         let p = parse(text).unwrap();
         assert!(p.data.is_none());
         let pv = preview(&p);

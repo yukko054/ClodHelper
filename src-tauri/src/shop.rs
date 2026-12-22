@@ -43,10 +43,10 @@ pub fn valid_key(key: &str) -> bool {
             .is_ok_and(|b| b.len() == 32)
 }
 
-/// Ключ из ссылки `clodhelper://add?key=<key>`, иначе None.
+/// Ключ из ссылки `relabvpn://add?key=<key>` (или старой `clodhelper://`), иначе None.
 pub fn parse_link(link: &str) -> Option<String> {
     let u = url::Url::parse(link.trim()).ok()?;
-    if u.scheme() != "clodhelper" {
+    if !matches!(u.scheme(), "relabvpn" | "clodhelper") {
         return None;
     }
     if !u.host_str().is_some_and(|h| h.eq_ignore_ascii_case("add")) {
@@ -68,10 +68,11 @@ pub fn parse_link(link: &str) -> Option<String> {
     valid_key(&key).then_some(key)
 }
 
-/// clodhelper://add... - ссылка на покупку, даже если ключ в ней битый.
+/// relabvpn://add... (или старая clodhelper://add...) - ссылка на покупку,
+/// даже если ключ в ней битый.
 fn is_add_link(link: &str) -> bool {
     let l = link.trim().to_ascii_lowercase();
-    l.starts_with("clodhelper://add")
+    l.starts_with("relabvpn://add") || l.starts_with("clodhelper://add")
 }
 
 /// Ссылки от системы (холодный старт, вторая копия, macOS open URL):

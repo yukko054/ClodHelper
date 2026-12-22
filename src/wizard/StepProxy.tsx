@@ -18,8 +18,8 @@ import { cn } from "../lib/cn";
 import { isLinux, isMac } from "../lib/platform";
 import { DrawCheck, Measure, ProxyChip, Spinner, WizButton, WizCheck, blockDelay, chipOf, mainThread, rise, type ChipGeo } from "./ui";
 
-/** Инструкция «Свой прокси» на сайте проекта. */
-const OWN_PROXY_GUIDE = "https://clodhelper.com/proxy/";
+/** Инструкция «Свой прокси» в репозитории Relab VPN. */
+const OWN_PROXY_GUIDE = "https://github.com/yukko054/ClodHelper/blob/main/server/README.md";
 
 /** Пауза перед проверкой, пока строку набирают руками. Вставка и Enter - сразу. */
 const TYPING_PAUSE_MS = 700;

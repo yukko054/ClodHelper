@@ -1,5 +1,5 @@
 /*
-  Купленный на сайте прокси: ссылка clodhelper://add?key=... доходит до
+  Купленный на сайте прокси: ссылка relabvpn://add?key=... (и старая clodhelper://) доходит до
   программы (Rust, src-tauri/src/shop.rs), окно спрашивает человека и только
   по кнопке «Добавить» прокси попадает в пул. Здесь - чистая логика окна.
 */
@@ -74,12 +74,12 @@ const KEY_RE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
 
 /**
  * Ключ магазина из строки в поле прокси: сам ключ или ссылка
- * clodhelper://add?key=... / кабинет .../#key=... Иначе null.
+ * relabvpn://add?key=... (или clodhelper://...) / кабинет .../#key=... Иначе null.
  */
 export function shopKeyFrom(raw: string): string | null {
   const t = raw.trim();
   if (KEY_RE.test(t)) return t;
-  const m = /^(?:clodhelper:\/\/add\/?\?key=|https:\/\/clodhelper\.com\/buy\/account\/#key=)([A-Za-z0-9_-]{43})$/i.exec(t);
+  const m = /^(?:(?:relabvpn|clodhelper):\/\/add\/?\?key=|https:\/\/clodhelper\.com\/buy\/account\/#key=)([A-Za-z0-9_-]{43})$/i.exec(t);
   return m && KEY_RE.test(m[1]) ? m[1] : null;
 }
 

@@ -39,14 +39,14 @@ test("сохранить: предупреждение про пароли, ит
   await expect(toggle(page)).toHaveAttribute("aria-checked", "false");
 
   await card(page).getByRole("button", { name: "Сохранить…" }).click();
-  await expect(card(page).getByText(/Сохранено: clod-helper-настройки-\d{4}-\d{2}-\d{2}\.clodhelper/)).toBeVisible();
+  await expect(card(page).getByText(/Сохранено: relab-vpn-настройки-\d{4}-\d{2}-\d{2}\.relabvpn/)).toBeVisible();
   await expect(card(page).getByText("В файле будут логины и пароли прокси")).toHaveCount(0);
   const exports = await sent(page, "__exports");
   expect(exports).toHaveLength(1);
   expect(exports![0].withSecrets).toBe(true);
 
   await card(page).getByRole("button", { name: "Показать в папке" }).click();
-  await expect.poll(async () => (await sent(page, "__revealed"))?.[0]).toMatch(/\.clodhelper$/);
+  await expect.poll(async () => (await sent(page, "__revealed"))?.[0]).toMatch(/\.relabvpn$/);
   expect(errors).toEqual([]);
 });
 
@@ -192,7 +192,7 @@ test("итог загрузки не пропадает, если сходить
 test("?importbad: файл не тот - понятная ошибка, предпросмотра нет", async ({ page }) => {
   await open(page, "importbad");
   await card(page).getByRole("button", { name: "Загрузить из файла" }).click();
-  await expect(card(page).getByRole("alert")).toHaveText("Это не файл настроек Relab VPN. Нужен файл с расширением .clodhelper");
+  await expect(card(page).getByRole("alert")).toHaveText("Это не файл настроек Relab VPN. Нужен файл с расширением .relabvpn");
   await expect(card(page).getByText(/В файле:/)).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Загрузить из файла" })).toBeEnabled();
 });

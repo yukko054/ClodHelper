@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   Eraser,
-  ExternalLink,
   Fingerprint,
   FolderOpen,
   Globe2,
@@ -14,7 +13,6 @@ import {
   Loader2,
   MessagesSquare,
   Monitor,
-  ScanSearch,
   ScrollText,
   SquareTerminal,
   UserRound,
@@ -40,7 +38,6 @@ import { isMac, isLinux, isWindows } from "../lib/platform";
 import { cn } from "../lib/cn";
 import { ZapretCard } from "../components/ZapretCard";
 import { OwnProxyCard } from "../components/OwnProxyCard";
-import { useUiActive } from "../lib/uiLive";
 import type { ChatsArchive, WipeGroup, WipeResult, WipeScan } from "../lib/types";
 /** Имя файла из полного пути (Windows и macOS). */
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
@@ -1065,101 +1062,6 @@ function ChatsArchiveCard() {
   );
 }
 
-const CLOD_SCAN_URL = "https://clodhelper.com/scan/";
-
-/** Строки примера в карточке Clod Scan - те же поля, что показывает закладка. */
-const SCAN_SAMPLE: { label: string; value: string }[] = [
-  { label: "Создан", value: "1 год 4 мес." },
-  { label: "Номер телефона", value: "подтверждён" },
-  { label: "Статус KYC", value: "верифицирован" },
-];
-
-/*
-  Clod Scan живёт закладкой в браузере: Claude Desktop не даёт подключиться
-  к своей сессии. Здесь - только рассказ, пример результата и ссылка на сайт.
-*/
-function ClodScanCard() {
-  const reduce = useReducedMotion();
-  // Декоративная полоса бежит только пока окном пользуются.
-  const active = useUiActive();
-  const [expanded, setExpanded] = useState(false);
-  const open = () => void import("@tauri-apps/plugin-opener").then((m) => m.openUrl(CLOD_SCAN_URL));
-  return (
-    <motion.section variants={fadeInUp} className="surface-card mt-3 overflow-hidden">
-      <div className="flex items-center gap-3 p-3.5">
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-vb-border bg-vb-surface-2 text-vb-silver transition-colors group-hover:border-vb-border-strong">
-            <ScanSearch className="h-[18px] w-[18px]" strokeWidth={1.8} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="text-[14px] font-semibold leading-tight text-vb-fg">Clod Scan</span>
-              <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 text-vb-silver-faint transition-transform duration-300 group-hover:text-vb-silver",
-                  expanded && "rotate-180",
-                )}
-              />
-            </span>
-            <span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-vb-silver-faint">
-              Регистрация, телефон и KYC в браузере
-            </span>
-          </span>
-        </button>
-        <Button variant="secondary" size="sm" onClick={open}>
-          <ExternalLink className="h-3.5 w-3.5" />
-          На сайт
-        </Button>
-      </div>
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div {...reveal} className="overflow-hidden">
-      <div className="relative mx-3.5 mb-3.5 overflow-hidden rounded-xl border border-vb-border bg-vb-surface-2/50 px-3 py-2.5">
-        {!reduce && active && (
-          <motion.span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 h-8 bg-gradient-to-b from-transparent via-vb-emerald/[0.07] to-transparent"
-            initial={{ top: "-2rem" }}
-            animate={{ top: "100%" }}
-            transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, repeatDelay: 2.6 }}
-          />
-        )}
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[11px] text-vb-silver-faint">Пример результата</span>
-          <motion.span
-            initial={reduce ? false : { opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.75, type: "spring", stiffness: 380, damping: 24 }}
-            className="inline-flex items-center gap-1 rounded-full bg-vb-emerald/[0.12] px-2 py-0.5 text-[11px] font-medium text-vb-emerald"
-          >
-            <Check className="h-3 w-3" strokeWidth={2.4} />
-            Разрешено
-          </motion.span>
-        </div>
-        {SCAN_SAMPLE.map((r, i) => (
-          <motion.div
-            key={r.label}
-            initial={reduce ? false : { opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 + i * 0.12, duration: 0.3 }}
-            className="flex items-center justify-between py-[3px] text-[12px]"
-          >
-            <span className="text-vb-silver-faint">{r.label}</span>
-            <span className="font-medium text-vb-fg">{r.value}</span>
-          </motion.div>
-        ))}
-      </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.section>
-  );
-}
 /* Инструменты: разовые действия вне моста: очистка Claude, архив чатов, обход блокировок. */
 export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
   return (
@@ -1177,7 +1079,6 @@ export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
         {/* Linux: очистка знает папки Claude Desktop только Windows и macOS. */}
         {!isLinux && <ClaudeWipeCard onOpenApps={onOpenApps} />}
         <ChatsArchiveCard />
-        <ClodScanCard />
         <ZapretCard />
         <OwnProxyCard />
       </div>

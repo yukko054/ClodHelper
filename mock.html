@@ -152,7 +152,7 @@
   ?cause=stall|denied - второй прокси замирает / отказал в доступе (403);
   ?pin2 - Claude закреплён за вторым прокси (тогда причина видна и на шаге прокси «Проверки по шагам»).
   Перенос настроек («Настройки»): окна выбора файла подменены (plugin:dialog|save и |open для
-  .clodhelper); settings_export / settings_import_preview / settings_import отвечают из подставного
+  .relabvpn); settings_export / settings_import_preview / settings_import отвечают из подставного
   файла (3 прокси, 4 сайта, 6 приложений, компьютер DESKTOP-4K7M2); загрузка реально добавляет
   прокси и сайты стенда (видно на «Прокси» и «Сайтах»). ?importbad - файл не тот (bad_file);
   ?importnewer - файл от более новой версии; ?importnosecrets - в файле нет паролей прокси;
@@ -1571,14 +1571,14 @@
       }
       if (cmd === "plugin:dialog|save") {
         if (params.has("dialogcancel")) return null;
-        const name = String((args.options && args.options.defaultPath) || "настройки.clodhelper");
+        const name = String((args.options && args.options.defaultPath) || "настройки.relabvpn");
         return "C:\\Users\\user\\Documents\\" + name;
       }
       if (cmd === "plugin:dialog|open") {
         const ext = args.options && args.options.filters && args.options.filters[0] && args.options.filters[0].extensions;
         if (args.options && args.options.directory) return params.has("dialogcancel") ? null : "C:\\zapret-discord-youtube";
         if (params.has("dialogcancel") || !(ext && ext.includes("clodhelper"))) return null;
-        return "C:\\Users\\user\\Documents\\clod-helper-настройки-2026-11-20.clodhelper";
+        return "C:\\Users\\user\\Documents\\relab-vpn-настройки-2026-11-20.relabvpn";
       }
       if (cmd === "settings_export") {
         await wait(params.has("still") ? 20 : 500);
@@ -1618,7 +1618,7 @@
           // «Прокси» после замены: пинг по новому пулу, не по прежнему.
           R.proxies_ping = fileProxies.map(([u], i) => ({ url: u, host: hostOf(u).split(":")[0], port: Number(hostOf(u).split(":")[1]), ms: 80 + i * 40 }));
           sitesState = structuredClone(fileSites);
-          return { added: { proxies: 3, sites: 4, apps: 4 }, skipped_apps, backup_path: "C:/Users/user/AppData/Roaming/Relab VPN/backups/before-import-2026-12-01.clodhelper" };
+          return { added: { proxies: 3, sites: 4, apps: 4 }, skipped_apps, backup_path: "C:/Users/user/AppData/Roaming/Relab VPN/backups/before-import-2026-12-01.relabvpn" };
         }
         const pool = [...R.proxies_get];
         let np = 0;
