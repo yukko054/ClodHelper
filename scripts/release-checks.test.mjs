@@ -97,7 +97,7 @@ test("артефакты сумм: только нужные и неистёкш
     { name: "build-sums-windows", expired: false },
     { name: "build-sums-macos", expired: true },
     { name: "build-sums-linux", expired: false },
-    { name: "clod-helper-windows" },
+    { name: "relab-vpn-windows" },
   ]);
   assert.deepEqual([...m.keys()], ["build-sums-windows", "build-sums-linux"]);
 });

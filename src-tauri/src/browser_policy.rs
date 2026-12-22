@@ -137,7 +137,7 @@ pub fn set(domain: &str, server: Option<&str>) -> Result<BrowserPolicyStatus, St
                 "/bin/mkdir -p '{dir}' && /usr/sbin/chown root:wheel '{dir}' && /bin/chmod 755 '{dir}' && \
                  /bin/echo {enc} | /usr/bin/base64 -D > '{dir}/browser-proxy-policy.sh'; \
                  /bin/echo {enc} | /usr/bin/base64 -D | /bin/sh -s -- Enable {domain} {srv}; exit 0",
-                dir = "/Library/Application Support/ClodHelper",
+                dir = "/Library/Application Support/RelabVPN",
             )
         }
         None => format!("/bin/echo {enc} | /usr/bin/base64 -D | /bin/sh -s -- Disable {domain}; exit 0"),
@@ -484,7 +484,7 @@ pub fn apply_pac(enable: &[&str], disable: &[&str]) -> Result<(), String> {
         shell.push_str(&format!(
             "/bin/mkdir -p '{dir}' && /usr/sbin/chown root:wheel '{dir}' && /bin/chmod 755 '{dir}' && \
              /bin/echo {enc} | /usr/bin/base64 -D > '{dir}/browser-proxy-policy.sh'; ",
-            dir = "/Library/Application Support/ClodHelper",
+            dir = "/Library/Application Support/RelabVPN",
         ));
     }
     for d in enable {

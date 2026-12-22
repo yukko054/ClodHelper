@@ -55,7 +55,7 @@ pub fn login_item_cli(args: &[String]) -> Option<i32> {
     Some(if ok { 0 } else { 1 })
 }
 
-/// `…/Clod Helper.app/Contents/MacOS/clod-helper` → `…/Clod Helper.app`.
+/// `…/Clod Helper.app/Contents/MacOS/relab-vpn` → `…/Clod Helper.app`.
 #[cfg(target_os = "macos")]
 fn app_bundle_of(exe: &std::path::Path) -> Option<std::path::PathBuf> {
     exe.ancestors()
@@ -230,10 +230,10 @@ mod mac {
         #[test]
         fn bundle_is_found_from_executable() {
             assert_eq!(
-                app_bundle_of(Path::new("/Applications/Clod Helper.app/Contents/MacOS/clod-helper")),
-                Some(Path::new("/Applications/Clod Helper.app").to_path_buf())
+                app_bundle_of(Path::new("/Applications/Relab VPN.app/Contents/MacOS/relab-vpn")),
+                Some(Path::new("/Applications/Relab VPN.app").to_path_buf())
             );
-            assert_eq!(app_bundle_of(Path::new("/usr/local/bin/clod-helper")), None);
+            assert_eq!(app_bundle_of(Path::new("/usr/local/bin/relab-vpn")), None);
         }
 
         #[test]
@@ -241,7 +241,7 @@ mod mac {
             let plist = concat!(env!("CARGO_MANIFEST_DIR"), "/macos/family.relab.vpn.autostart.plist");
             let text = std::fs::read_to_string(plist).unwrap();
             assert!(text.contains(&format!("<string>{}</string>", super::LABEL)));
-            assert!(text.contains("<string>Contents/MacOS/clod-helper</string>"));
+            assert!(text.contains("<string>Contents/MacOS/relab-vpn</string>"));
             assert!(text.contains(&format!("<string>{}</string>", super::super::LOGIN_ITEM_FLAG)));
             assert!(!text.contains("<key>KeepAlive</key>"), "агент только запускает GUI и выходит");
             assert!(std::process::Command::new("/usr/bin/plutil")

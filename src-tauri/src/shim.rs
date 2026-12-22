@@ -54,7 +54,9 @@ pub const BRIDGE_EXE: &str = "relab-bridge";
 /// Прежнее имя файла моста Clod Helper - удаляется при миграции.
 #[cfg(not(target_os = "windows"))]
 pub const LEGACY_BRIDGE_EXE: &str = "relab-bridge";
-const INSTALL_DIR_REL: &str = "ClaudeDesktopProxy";
+const INSTALL_DIR_REL: &str = "RelabVPN";
+/// Прежняя папка моста Clod Helper - переносится при миграции.
+pub(crate) const LEGACY_INSTALL_DIR_REL: &str = "ClaudeDesktopProxy";
 #[cfg(target_os = "windows")]
 const STARTUP_VBS_NAME: &str = "ClaudeDesktopProxy.vbs";
 

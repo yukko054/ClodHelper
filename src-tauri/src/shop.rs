@@ -17,10 +17,10 @@ use tauri::{AppHandle, Emitter};
 use crate::settings::{self, ShopMeta, UpsertItem};
 
 /// Сервер магазина.
-pub const SHOP_BASE: &str = "https://shop.clodhelper.com";
+pub const SHOP_BASE: &str = "https://shop.relab.family";
 /// Кабинет покупателя на сайте: продление по ключу (ключ - после «#», на
 /// сервер сайта не уходит).
-pub const RENEW_BASE: &str = "https://clodhelper.com/buy/account/";
+pub const RENEW_BASE: &str = "https://relab.family/buy/account/";
 /// Событие главному окну: пришла ссылка, ключ ждёт в `shop_link_take`.
 pub const LINK_EVENT: &str = "shop:link";
 /// Сколько прокси берём из одного ответа (пул программы - до 5).
@@ -829,7 +829,7 @@ mod tests {
 
     #[test]
     fn renew_link_carries_key_after_hash() {
-        assert_eq!(renew_url(KEY), format!("https://clodhelper.com/buy/account/#key={KEY}"));
+        assert_eq!(renew_url(KEY), format!("https://relab.family/buy/account/#key={KEY}"));
     }
 
     #[test]

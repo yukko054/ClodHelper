@@ -79,7 +79,7 @@ const KEY_RE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
 export function shopKeyFrom(raw: string): string | null {
   const t = raw.trim();
   if (KEY_RE.test(t)) return t;
-  const m = /^(?:(?:relabvpn|clodhelper):\/\/add\/?\?key=|https:\/\/clodhelper\.com\/buy\/account\/#key=)([A-Za-z0-9_-]{43})$/i.exec(t);
+  const m = /^(?:(?:relabvpn|clodhelper):\/\/add\/?\?key=|https:\/\/relab\.family\/buy\/account\/#key=)([A-Za-z0-9_-]{43})$/i.exec(t);
   return m && KEY_RE.test(m[1]) ? m[1] : null;
 }
 

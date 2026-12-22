@@ -99,7 +99,7 @@ pub fn shell_enable(services: &str) -> String {
         "/bin/mkdir -p '{dir}' && /usr/sbin/chown root:wheel '{dir}' && /bin/chmod 755 '{dir}' && \
          /bin/echo {enc} | /usr/bin/base64 -D > '{dir}/leak-guard.sh'; \
          /bin/echo {enc} | /usr/bin/base64 -D | /bin/sh -s -- Enable {services} >/dev/null 2>&1",
-        dir = "/Library/Application Support/ClodHelper",
+        dir = "/Library/Application Support/RelabVPN",
     )
 }
 
@@ -248,7 +248,7 @@ pub fn set(services: &str) -> Result<LeakGuardStatus, String> {
         format!("/bin/echo {enc} | /usr/bin/base64 -D | /bin/sh -s -- Disable; exit 0")
     } else {
         // services уже проверен normalize(): только claude/telegram и запятая.
-        format!("{}; /bin/sh '/Library/Application Support/ClodHelper/leak-guard.sh' Status; exit 0", shell_enable(services))
+        format!("{}; /bin/sh '/Library/Application Support/RelabVPN/leak-guard.sh' Status; exit 0", shell_enable(services))
     };
     let apple = format!(
         "do shell script \"{shell}\" with prompt \"Clod Helper меняет защиту от утечек в брандмауэре.\" with administrator privileges"

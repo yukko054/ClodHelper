@@ -6,7 +6,7 @@
 # (туда же кладёт значения MDM-профиль). Это маршрут, а не сетевая изоляция.
 #
 # Запись владения (что было до нас) - в защищённой root-папке:
-#   /Library/Application Support/ClodHelper/claude-proxy-policy.state
+#   /Library/Application Support/RelabVPN/claude-proxy-policy.state
 # Допустимое исходное значение - только «ключа нет» или пустая строка: чужой
 # фиксированный прокси или PAC никогда не перезаписываются.
 #
@@ -24,12 +24,12 @@
 
 ACTION="${1:-Status}"
 POLICY="/Library/Managed Preferences/com.anthropic.claudefordesktop.plist"
-OWNER_DIR="/Library/Application Support/ClodHelper"
+OWNER_DIR="/Library/Application Support/RelabVPN"
 OWNER="$OWNER_DIR/claude-proxy-policy.state"
 URL="http://127.0.0.1:8890"
 PB=/usr/libexec/PlistBuddy
 SELF="$OWNER_DIR/claude-proxy-policy.sh"
-DAEMON_LABEL="ru.iimperium.clodhelper.claudepolicy"
+DAEMON_LABEL="family.relab.vpn.claudepolicy"
 DAEMON_PLIST="/Library/LaunchDaemons/$DAEMON_LABEL.plist"
 
 fail() {
@@ -53,8 +53,8 @@ fixed_state() {
 owner_original() {
     if [ ! -e "$OWNER" ]; then echo none; return; fi
     case "$(cat "$OWNER" 2>/dev/null)" in
-        "ClodHelper 1 absent") echo absent ;;
-        "ClodHelper 1 empty") echo empty ;;
+        "RelabVPN 1 absent") echo absent ;;
+        "RelabVPN 1 empty") echo empty ;;
         *) echo corrupt ;;
     esac
 }
@@ -63,16 +63,16 @@ NOTICE=""
 status_json() {
     fixed=$(fixed_state)
     original=$(owner_original)
-    [ "$original" = corrupt ] && fail "Копия прежней настройки Claude Desktop повреждена, поэтому Clod Helper ничего не меняет."
+    [ "$original" = corrupt ] && fail "Копия прежней настройки Claude Desktop повреждена, поэтому Relab VPN ничего не меняет."
     pac=false
     has_key egressProxyPacUrl && pac=true
     conflict=""
     if [ "$pac" = true ]; then
-        conflict="Claude Desktop уже получает прокси из сценария настройки, обычно его ставит компания. Clod Helper эту настройку не трогает."
+        conflict="Claude Desktop уже получает прокси из сценария настройки, обычно его ставит компания. Relab VPN эту настройку не трогает."
     elif [ "$original" != none ] && [ "$fixed" != ours ] && [ "$fixed" != "$original" ]; then
-        conflict="Настройку прокси Claude Desktop поменяла другая программа или администратор. Clod Helper её не трогает."
+        conflict="Настройку прокси Claude Desktop поменяла другая программа или администратор. Relab VPN её не трогает."
     elif [ "$original" = none ] && [ "$fixed" = foreign ]; then
-        conflict="Claude Desktop уже настроен на другой прокси. Clod Helper эту настройку не трогает."
+        conflict="Claude Desktop уже настроен на другой прокси. Relab VPN эту настройку не трогает."
     fi
     configured=false; proxy=null
     if [ "$fixed" = ours ] && [ "$pac" = false ]; then configured=true; fi
@@ -118,7 +118,7 @@ install_daemon() {
 	<string>$DAEMON_LABEL</string>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>ru.iimperium.clodhelper</string>
+		<string>family.relab.vpn</string>
 	</array>
 	<key>ProgramArguments</key>
 	<array>
@@ -167,7 +167,7 @@ case "$ACTION" in
         ;;
     Enable|Disable)
         [ "$(/usr/bin/id -u)" = 0 ] || fail "Для изменения политики Claude требуются права администратора."
-        [ "$(owner_original)" = corrupt ] && fail "Копия прежней настройки Claude Desktop повреждена, поэтому Clod Helper ничего не меняет."
+        [ "$(owner_original)" = corrupt ] && fail "Копия прежней настройки Claude Desktop повреждена, поэтому Relab VPN ничего не меняет."
         ;;
     *)
         fail "Неизвестная операция с политикой Claude."
@@ -186,7 +186,7 @@ if [ "$ACTION" = Enable ]; then
         [ "$original" = ours ] && original=absent
         # Сначала резервная копия, потом политика - сбой записи восстановим.
         /bin/mkdir -p "$OWNER_DIR" && /bin/chmod 755 "$OWNER_DIR" || fail "Не получилось сохранить копию прежней настройки Claude Desktop. Ничего не изменено."
-        printf 'ClodHelper 1 %s' "$original" > "$OWNER" || fail "Не получилось сохранить копию прежней настройки Claude Desktop. Ничего не изменено."
+        printf 'RelabVPN 1 %s' "$original" > "$OWNER" || fail "Не получилось сохранить копию прежней настройки Claude Desktop. Ничего не изменено."
         /bin/chmod 644 "$OWNER"
         [ "$(owner_original)" = "$original" ] || fail "Не получилось сохранить копию прежней настройки Claude Desktop. Ничего не изменено."
     fi
@@ -196,7 +196,7 @@ if [ "$ACTION" = Enable ]; then
         fail "Не получилось убедиться, что Claude Desktop подключился. Прежняя настройка сохранена, можно повторить."
     fi
     if install_daemon; then
-        NOTICE="Готово. Перезапустите Claude Desktop (Cmd+Q и открыть снова). Если macOS сотрёт настройку, Clod Helper вернёт её сам."
+        NOTICE="Готово. Перезапустите Claude Desktop (Cmd+Q и открыть снова). Если macOS сотрёт настройку, Relab VPN вернёт её сам."
     else
         NOTICE="Готово. Перезапустите Claude Desktop (Cmd+Q и открыть снова). Автовосстановление не установилось - если настройка пропадёт, нажмите «Подключить» ещё раз."
     fi

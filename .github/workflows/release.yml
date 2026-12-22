@@ -203,7 +203,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
 
       # Своя постоянная подпись (самоподписанный сертификат из секретов):
-      # macOS узнаёт обновлённые clod-helper и clod-bridge и не показывает
+      # macOS узнаёт обновлённые relab-vpn и relab-bridge и не показывает
       # «Добавлены фоновые объекты» после каждого обновления. Без секретов
       # шаг ничего не делает — сборка остаётся с подписью ad-hoc.
       - name: Sign with own certificate
@@ -336,7 +336,7 @@ jobs:
           done
           ls -la release-assets
           dpkg-deb --info release-assets/*.deb
-          dpkg-deb --contents release-assets/*.deb | grep -E 'clod-helper$|relab-bridge$'
+          dpkg-deb --contents release-assets/*.deb | grep -E 'relab-vpn$|relab-bridge$'
 
       # Суммы - отдельным артефактом (см. комментарий в сборке Windows).
       - name: Checksums of built installers

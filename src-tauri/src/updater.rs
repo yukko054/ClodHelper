@@ -1023,7 +1023,7 @@ impl SwapScript<'_> {
 
 #[cfg(target_os = "macos")]
 fn platform_install(run: &Path, dmg: &Path, info: &UpdateInfo, silent: bool, how: &str) -> Result<(), String> {
-    // Где стоит текущее приложение: …/Clod Helper.app/Contents/MacOS/clod-helper
+    // Где стоит текущее приложение: …/Relab VPN.app/Contents/MacOS/relab-vpn
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let bundle: PathBuf = exe
         .ancestors()
@@ -1063,7 +1063,7 @@ fn platform_install(run: &Path, dmg: &Path, info: &UpdateInfo, silent: bool, how
     let staged = bundle.with_extension("app.new");
     let _ = std::fs::remove_dir_all(&staged);
     let copied = std::process::Command::new("/usr/bin/ditto")
-        .arg(mount.join("Clod Helper.app"))
+        .arg(mount.join("Relab VPN.app"))
         .arg(&staged)
         .output();
     let _ = std::process::Command::new("/usr/bin/hdiutil").args(["detach", "-quiet"]).arg(&mount).status();
@@ -1085,7 +1085,7 @@ fn platform_install(run: &Path, dmg: &Path, info: &UpdateInfo, silent: bool, how
     let _ = std::fs::create_dir_all(&backup_dir);
     let log = dirs::home_dir().ok_or("Нет домашней папки")?.join("Library/Logs/RelabVPN/update-swap.log");
     let q = |p: &Path| crate::macos::sh_quote(&p.to_string_lossy());
-    let backup_app = backup_dir.join(format!("Clod Helper ({}).app", env!("CARGO_PKG_VERSION")));
+    let backup_app = backup_dir.join(format!("Relab VPN ({}).app", env!("CARGO_PKG_VERSION")));
     let script = SwapScript {
         pid: std::process::id(),
         log: &q(&log),
@@ -1208,7 +1208,7 @@ const NSIS_SILENT_ARGS: [&str; 2] = ["/S", "/UPDATE"];
 /// Батник тихого обновления. Только ASCII: пути приходят аргументами
 /// командной строки (она Юникодная), а не лежат в файле - имена пользователей
 /// с кириллицей не ломают разбор. %1 - установщик, %2 - exe для запуска.
-/// Установщик NSIS закрывает процессы только по имени clod-helper.exe, cmd.exe
+/// Установщик NSIS закрывает процессы только по имени relab-vpn.exe, cmd.exe
 /// он не трогает. Если установщик не справился, запускается прежняя версия.
 /// Код выхода установщика - в exit.txt рядом: его прочтёт отчёт о неудаче.
 /// До запуска там «run»: установщик стартовал, но ещё не закончил.
@@ -1575,10 +1575,10 @@ mod tests {
             assert!(!bat.replace("\r\n", "").contains('\n'), "только CRLF");
         }
         let bat = Path::new(r"C:\Users\Пётр\run-1\update.cmd");
-        let line = bat_cmdline(bat, &[Path::new(r"C:\a b\setup.exe"), Path::new(r"C:\Clod Helper\clod-helper.exe")]);
+        let line = bat_cmdline(bat, &[Path::new(r"C:\a b\setup.exe"), Path::new(r"C:\Clod Helper\relab-vpn.exe")]);
         assert_eq!(
             line,
-            "/d /s /c \"\"C:\\Users\\Пётр\\run-1\\update.cmd\" \"C:\\a b\\setup.exe\" \"C:\\Clod Helper\\clod-helper.exe\"\""
+            "/d /s /c \"\"C:\\Users\\Пётр\\run-1\\update.cmd\" \"C:\\a b\\setup.exe\" \"C:\\Clod Helper\\relab-vpn.exe\"\""
         );
         assert_eq!(
             bat_cmdline(bat, &[Path::new(r"C:\a b\setup.exe")]),
@@ -2015,7 +2015,7 @@ mod tests {
     ///   CLOD_UPDATE_URL=http://127.0.0.1:8000/Clod.Helper_x64-setup.exe
     ///   CLOD_UPDATE_SHA=<sha256 установщика>
     ///   CLOD_UPDATE_VERSION=99.0.0            (необязательно)
-    ///   CLOD_UPDATE_RESTART_EXE=<путь к установленному clod-helper.exe>
+    ///   CLOD_UPDATE_RESTART_EXE=<путь к установленному relab-vpn.exe>
     /// Запуск: cargo test --lib live_silent_install -- --ignored --nocapture
     /// Те же переменные делают «обновлением» локальный файл и в запущенной
     /// отладочной программе (npm run tauri dev): тихая установка пойдёт по
@@ -2028,7 +2028,7 @@ mod tests {
         install(&info, &|p| println!("{} {}/{}", p.stage, p.received, p.total), "auto", &|| true)
             .await
             .expect("установка не запустилась");
-        println!("установщик запущен; смотрите update_attempt в settings.json и процесс clod-helper.exe --tray");
+        println!("установщик запущен; смотрите update_attempt в settings.json и процесс relab-vpn.exe --tray");
         // Дать скрипту стартовать до выхода тестового процесса.
         tokio::time::sleep(Duration::from_secs(3)).await;
     }

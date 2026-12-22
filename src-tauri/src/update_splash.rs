@@ -6,7 +6,7 @@
 //! висит наша заставка: копия exe приложения, запущенная с `--update-splash`.
 //!
 //! Копия лежит в папке обновления под другим именем - установщик Tauri
-//! закрывает процессы только по имени `clod-helper.exe`, заставку он не
+//! закрывает процессы только по имени `relab-vpn.exe`, заставку он не
 //! тронет. Она закрывается сама, как только стартует новая версия; если
 //! установщик завершился, а новой версии нет, - честно говорит об этом.
 
@@ -27,7 +27,7 @@ const MAX_LIFETIME: Duration = Duration::from_secs(180);
 /// живёт, пока идёт установка (сам установщик, запущенный по кнопке).
 pub fn spawn(work: &Path, setup_pid: u32, version: &str) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let copy = work.join("clod-helper-updating.exe");
+    let copy = work.join("relab-vpn-updating.exe");
     std::fs::copy(&exe, &copy).map_err(|e| format!("копия для заставки: {e}"))?;
     std::process::Command::new(&copy)
         .args([FLAG, &setup_pid.to_string(), version])
@@ -87,7 +87,7 @@ fn watch(app: tauri::AppHandle, setup_pid: u32) {
     let app_pids = |sys: &System| -> Vec<u32> {
         sys.processes()
             .iter()
-            .filter(|(_, p)| p.name().to_string_lossy().eq_ignore_ascii_case("clod-helper.exe"))
+            .filter(|(_, p)| p.name().to_string_lossy().eq_ignore_ascii_case("relab-vpn.exe"))
             .map(|(pid, _)| pid.as_u32())
             .collect()
     };

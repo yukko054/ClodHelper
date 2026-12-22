@@ -391,7 +391,7 @@ fn elevate(action: &str) -> Result<ClaudePolicyStatus, String> {
             "/bin/mkdir -p '{dir}' && /usr/sbin/chown root:wheel '{dir}' && /bin/chmod 755 '{dir}' && \
              /bin/echo {encoded} | /usr/bin/base64 -D > '{dir}/claude-proxy-policy.sh'; \
              {guard}/bin/echo {encoded} | /usr/bin/base64 -D | /bin/sh -s -- {action}; exit 0",
-            dir = "/Library/Application Support/ClodHelper",
+            dir = "/Library/Application Support/RelabVPN",
         )
     } else {
         format!("/bin/echo {encoded} | /usr/bin/base64 -D | /bin/sh -s -- {action}; exit 0")

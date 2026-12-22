@@ -67,7 +67,7 @@ pub fn write_sites_file() -> Result<PathBuf, String> {
         .map_err(|e| format!("serialize sites: {e}"))?;
     let path = shim::install_dir()
         .map(|d| d.join(SITES_FILE))
-        .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
     }
@@ -327,7 +327,7 @@ pub fn write_rules() -> Result<RulesWrite, String> {
     let remember = |ctx| crate::vpn_fallback::remember_ctx(ctx);
     let path = shim::install_dir()
         .map(|d| d.join(RULES_FILE))
-        .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
@@ -622,7 +622,7 @@ pub fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
 pub fn write_upstream_file(pool: &[String]) -> Result<PathBuf, String> {
     let path = shim::install_dir()
         .map(|d| d.join("bridge-upstreams.txt"))
-        .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
     }
@@ -779,7 +779,7 @@ pub fn register(proxy_url: &str) -> Result<(), String> {
     // Файл моста пропал (антивирус) - вернуть до регистрации: задаче нужен exe.
     crate::bridge_file::ensure(false)?;
     let exe = shim::bridge_exe_path()
-        .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
     if !exe.exists() {
         return Err(format!(
             "Не найден {}. Запустите установщик заново.",
@@ -787,7 +787,7 @@ pub fn register(proxy_url: &str) -> Result<(), String> {
         ));
     }
     let vbs_path = runner_vbs_path()
-        .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
 
     let pool = upstream_pool(proxy_url);
 
@@ -960,6 +960,25 @@ pub fn cleanup_legacy_bridge() {
         }
     }
     let _ = shim::stop_legacy_process();
+    // Перенести папку моста из ClaudeDesktopProxy в RelabVPN.
+    if let Some(base) = dirs::data_local_dir() {
+        let old = base.join(shim::LEGACY_INSTALL_DIR_REL);
+        let new = base.join("RelabVPN");
+        if old.is_dir() {
+            if !new.exists() {
+                let _ = std::fs::rename(&old, &new);
+            } else {
+                for name in ["bridge-rules.json", "bridge-sites.json", "bridge-upstreams.txt", "bridge.log"] {
+                    let from = old.join(name);
+                    let to = new.join(name);
+                    if from.is_file() && !to.exists() {
+                        let _ = std::fs::copy(&from, &to);
+                    }
+                }
+                let _ = std::fs::remove_dir_all(&old);
+            }
+        }
+    }
     if let Some(dir) = shim::install_dir() {
         let _ = std::fs::remove_file(dir.join(shim::LEGACY_BRIDGE_EXE));
         #[cfg(target_os = "windows")]
@@ -1010,7 +1029,7 @@ mod launchd {
     // Файл моста пропал (антивирус) - вернуть до регистрации: задаче нужен exe.
     crate::bridge_file::ensure(false)?;
         let exe = shim::bridge_exe_path()
-            .ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+            .ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
         if !exe.exists() {
             return Err(format!(
                 "Не найден {}. Запустите установщик заново.",
@@ -1178,7 +1197,7 @@ mod systemd {
     pub fn register(proxy_url: &str) -> Result<(), String> {
         // Файл моста пропал - вернуть до регистрации: службе нужен файл.
         crate::bridge_file::ensure(false)?;
-        let exe = shim::bridge_exe_path().ok_or_else(|| "Не нашёл папку ClaudeDesktopProxy".to_string())?;
+        let exe = shim::bridge_exe_path().ok_or_else(|| "Не нашёл папку RelabVPN".to_string())?;
         if !exe.exists() {
             return Err(format!("Не найден {}. Запустите установщик заново.", exe.display()));
         }

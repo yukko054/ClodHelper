@@ -1,5 +1,5 @@
 #!/bin/sh
-# Закрепить прокси в Chromium-браузере политикой macOS (Clod Helper).
+# Закрепить прокси в Chromium-браузере политикой macOS (Relab VPN).
 #
 # Управляемые настройки /Library/Managed Preferences/<домен>.plist главнее
 # параметров запуска и расширений (FoxyProxy, SwitchyOmega): браузер идёт
@@ -10,7 +10,7 @@
 #   ProxySettings      = { ProxyMode = pac_script; ProxyPacUrl = <адрес> }
 #   (WebRTC не трогаем: через мост идут только сайты из списка)
 #
-# Запись владения (что ключей не было) - в root-папке ClodHelper; чужие
+# Запись владения (что ключей не было) - в root-папке RelabVPN; чужие
 # значения этих ключей не перезаписываются (конфликт). Enable ставит службу
 # (LaunchDaemon), которая возвращает настройку, если macOS сотрёт Managed
 # Preferences; Disable убирает и ключи, и службу.
@@ -28,10 +28,10 @@ case "$DOMAIN" in
     *) printf '{"ok":false,"status":null,"error":"Неизвестный браузер"}\n'; exit 1 ;;
 esac
 POLICY="/Library/Managed Preferences/$DOMAIN.plist"
-OWNER_DIR="/Library/Application Support/ClodHelper"
+OWNER_DIR="/Library/Application Support/RelabVPN"
 OWNER="$OWNER_DIR/browser-proxy-$DOMAIN.state"
 SELF="$OWNER_DIR/browser-proxy-policy.sh"
-LABEL="ru.iimperium.clodhelper.browserpolicy.$DOMAIN"
+LABEL="family.relab.vpn.browserpolicy.$DOMAIN"
 DAEMON="/Library/LaunchDaemons/$LABEL.plist"
 PB=/usr/libexec/PlistBuddy
 
@@ -40,7 +40,7 @@ get() { "$PB" -c "Print :$1" "$POLICY" 2>/dev/null; }
 has() { [ -f "$POLICY" ] && "$PB" -c "Print :$1" "$POLICY" >/dev/null 2>&1; }
 
 # Записанный нами сервер или пусто (записи нет).
-owner_server() { [ -e "$OWNER" ] && sed -n 's/^ClodHelper 1 \(.*\)$/\1/p' "$OWNER"; }
+owner_server() { [ -e "$OWNER" ] && sed -n 's/^RelabVPN 1 \(.*\)$/\1/p' "$OWNER"; }
 
 # PAC-режим: сервер вида pac:http://127.0.0.1:порт/proxy.pac.
 is_pac() { case "$1" in pac:http://127.0.0.1:*/proxy.pac) return 0 ;; esac; return 1; }
@@ -72,7 +72,7 @@ status_json() {
     configured=false; [ "$st" = ours ] && configured=true
     managed=false; [ -n "$(owner_server)" ] && managed=true
     conflict=null
-    [ "$st" = foreign ] && conflict='"У браузера уже есть чужая политика прокси - Clod Helper её не меняет."'
+    [ "$st" = foreign ] && conflict='"У браузера уже есть чужая политика прокси - Relab VPN её не меняет."'
     restore=false; [ -f "$DAEMON" ] && [ -f "$SELF" ] && restore=true
     n=null; [ -n "$NOTICE" ] && n="\"$NOTICE\""
     printf '{"ok":true,"status":{"configured":%s,"managed":%s,"conflict":%s,"auto_restore":%s,"server":"%s","notice":%s},"error":null}\n' \
@@ -113,7 +113,7 @@ install_daemon() {
 	<string>$LABEL</string>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>ru.iimperium.clodhelper</string>
+		<string>family.relab.vpn</string>
 	</array>
 	<key>ProgramArguments</key>
 	<array>
@@ -159,9 +159,9 @@ if [ "$ACTION" = Enable ]; then
         *) fail "Ожидался вход моста 127.0.0.1:порт." ;;
     esac
     st=$(state)
-    [ "$st" = foreign ] && fail "У браузера уже есть чужая политика прокси - Clod Helper её не меняет."
+    [ "$st" = foreign ] && fail "У браузера уже есть чужая политика прокси - Relab VPN её не меняет."
     /bin/mkdir -p "$OWNER_DIR" && /bin/chmod 755 "$OWNER_DIR" || fail "Не удалось создать папку записи владения."
-    printf 'ClodHelper 1 %s' "$SERVER" > "$OWNER" && /bin/chmod 644 "$OWNER" || fail "Не удалось сохранить запись владения."
+    printf 'RelabVPN 1 %s' "$SERVER" > "$OWNER" && /bin/chmod 644 "$OWNER" || fail "Не удалось сохранить запись владения."
     write_ours "$SERVER"
     [ "$(state)" = ours ] || fail "Не удалось подтвердить политику браузера."
     if is_pac "$SERVER"; then
@@ -188,7 +188,7 @@ if [ "$(state)" = ours ]; then
 fi
 /bin/rm -f "$OWNER"
 # Копию скрипта убираем, только если ей больше не пользуется ни одна служба.
-ls /Library/LaunchDaemons/ru.iimperium.clodhelper.browserpolicy.*.plist >/dev/null 2>&1 || /bin/rm -f "$SELF"
+ls /Library/LaunchDaemons/family.relab.vpn.browserpolicy.*.plist >/dev/null 2>&1 || /bin/rm -f "$SELF"
 NOTICE="Политика снята. Перезапустите браузер."
 status_json
 exit 0

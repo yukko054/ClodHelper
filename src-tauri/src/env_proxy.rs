@@ -343,9 +343,13 @@ mod backend {
     use crate::macos;
 
     /// LaunchAgent, повторяющий `launchctl setenv` при каждом входе в систему.
-    const ENV_AGENT: &str = "ru.iimperium.clodhelper.env";
-    const ZSH_BEGIN: &str = "# >>> clod-helper proxy >>>";
-    const ZSH_END: &str = "# <<< clod-helper proxy <<<";
+    const ENV_AGENT: &str = "family.relab.vpn.env";
+    /// Прежний агент и маркеры Clod Helper - снимаются при миграции.
+    const LEGACY_ENV_AGENT: &str = "ru.iimperium.clodhelper.env";
+    const LEGACY_ZSH_BEGIN: &str = "# >>> clod-helper proxy >>>";
+    const LEGACY_ZSH_END: &str = "# <<< clod-helper proxy <<<";
+    const ZSH_BEGIN: &str = "# >>> relab-vpn proxy >>>";
+    const ZSH_END: &str = "# <<< relab-vpn proxy <<<";
     const KEYS: [&str; 4] = super::MANAGED_KEYS;
     pub const APPLY_ENV_FLAG: &str = "--apply-env";
 
@@ -456,6 +460,7 @@ mod backend {
                 format!("export {}\n", assigns.join(" "))
             })
             .collect();
+        cleanup_legacy_mac();
         write_zsh_block(Some(&exports))
     }
 
@@ -480,6 +485,17 @@ mod backend {
         Ok(())
     }
 
+    /// Снять старый агент и блок env времён Clod Helper.
+    fn cleanup_legacy_mac() {
+        if let Some(dir) = macos::launch_agents_dir() {
+            let old = dir.join(format!("{LEGACY_ENV_AGENT}.plist"));
+            if old.exists() {
+                macos::bootout(LEGACY_ENV_AGENT);
+                let _ = std::fs::remove_file(old);
+            }
+        }
+    }
+
     fn agent_plist() -> Option<PathBuf> {
         macos::launch_agents_dir().map(|d| d.join(format!("{ENV_AGENT}.plist")))
     }
@@ -491,10 +507,16 @@ mod backend {
             .ok_or_else(|| "Не нашёл домашнюю папку".to_string())?
             .join(".zshenv");
         let text = std::fs::read_to_string(&path).unwrap_or_default();
-        if body.is_none() && !text.contains(ZSH_BEGIN) {
+        if body.is_none() && !text.contains(ZSH_BEGIN) && !text.contains(LEGACY_ZSH_BEGIN) {
             return Ok(());
         }
-        let block = body.map(|b| format!("# Добавлено Clod Helper: прокси через локальный мост.\n{b}"));
+        // Сначала убрать старый блок Clod Helper, потом поставить/снять наш.
+        let text = if text.contains(LEGACY_ZSH_BEGIN) {
+            macos::replace_managed_block(&text, LEGACY_ZSH_BEGIN, LEGACY_ZSH_END, None)
+        } else {
+            text
+        };
+        let block = body.map(|b| format!("# Добавлено Relab VPN: прокси через локальный мост.\n{b}"));
         let out = macos::replace_managed_block(&text, ZSH_BEGIN, ZSH_END, block.as_deref());
         if out == text {
             return Ok(());
@@ -525,9 +547,12 @@ mod backend {
 
     use crate::linux;
 
-    const ENV_FILE: &str = "90-clod-helper.conf";
-    const BLOCK_BEGIN: &str = "# >>> clod-helper proxy >>>";
-    const BLOCK_END: &str = "# <<< clod-helper proxy <<<";
+    const ENV_FILE: &str = "90-relab-vpn.conf";
+    const LEGACY_ENV_FILE: &str = "90-clod-helper.conf";
+    const LEGACY_BLOCK_BEGIN: &str = "# >>> clod-helper proxy >>>";
+    const LEGACY_BLOCK_END: &str = "# <<< clod-helper proxy <<<";
+    const BLOCK_BEGIN: &str = "# >>> relab-vpn proxy >>>";
+    const BLOCK_END: &str = "# <<< relab-vpn proxy <<<";
     const KEYS: [&str; 4] = super::MANAGED_KEYS;
 
     /// Прокси-переменные - в обоих регистрах (curl и wget читают только
@@ -602,9 +627,15 @@ mod backend {
             .collect();
         linux::write_private(
             &file,
-            &format!("# Добавлено Clod Helper: прокси через локальный мост.\n{body}"),
+            &format!("# Добавлено Relab VPN: прокси через локальный мост.\n{body}"),
             0o644,
         )?;
+        if let Some(dir) = dirs::config_dir() {
+            let old = dir.join("environment.d").join(LEGACY_ENV_FILE);
+            if old.exists() {
+                let _ = std::fs::remove_file(old);
+            }
+        }
 
         // 2. Текущая сессия: службы и программы, которые поднимает D-Bus.
         let args: Vec<&str> = assigns.iter().map(String::as_str).collect();
@@ -674,10 +705,15 @@ mod backend {
 
     fn write_block(path: &std::path::Path, body: Option<&str>) -> Result<(), String> {
         let text = std::fs::read_to_string(path).unwrap_or_default();
-        if body.is_none() && !text.contains(BLOCK_BEGIN) {
+        if body.is_none() && !text.contains(BLOCK_BEGIN) && !text.contains(LEGACY_BLOCK_BEGIN) {
             return Ok(());
         }
-        let block = body.map(|b| format!("# Добавлено Clod Helper: прокси через локальный мост.\n{b}"));
+        let text = if text.contains(LEGACY_BLOCK_BEGIN) {
+            crate::macos::replace_managed_block(&text, LEGACY_BLOCK_BEGIN, LEGACY_BLOCK_END, None)
+        } else {
+            text
+        };
+        let block = body.map(|b| format!("# Добавлено Relab VPN: прокси через локальный мост.\n{b}"));
         let out = crate::macos::replace_managed_block(&text, BLOCK_BEGIN, BLOCK_END, block.as_deref());
         if out == text {
             return Ok(());

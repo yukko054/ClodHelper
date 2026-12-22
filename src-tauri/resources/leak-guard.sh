@@ -1,10 +1,10 @@
 #!/bin/sh
-# «Защита от утечек» Clod Helper (macOS): брандмауэр pf запрещает ПРЯМОЙ выход
+# «Защита от утечек» Relab VPN (macOS): брандмауэр pf запрещает ПРЯМОЙ выход
 # к сетям сервисов - Claude (Anthropic) и Telegram. Мост ходит к ним только
 # через ваш прокси, поэтому его это не задевает; любая программа, которая
 # попробует мимо моста, получит мгновенный отказ, а не ваш IP.
 #
-# Правила живут в своём якоре com.apple/250.ClodHelper (основной набор правил
+# Правила живут в своём якоре com.apple/250.RelabVPN (основной набор правил
 # системы не трогаем). pf включается с токеном (pfctl -E) - снятие защиты
 # отдаёт только свой токен. Служба (LaunchDaemon) возвращает защиту после
 # перезагрузки (якоря pf не сохраняются).
@@ -14,18 +14,18 @@
 
 ACTION="${1:-Status}"
 SERVICES="$2"
-ANCHOR="com.apple/250.ClodHelper"
-DIR="/Library/Application Support/ClodHelper"
+ANCHOR="com.apple/250.RelabVPN"
+DIR="/Library/Application Support/RelabVPN"
 STATE="$DIR/leak-guard.state"
 TOKEN="$DIR/leak-guard.token"
 RULES="$DIR/leak-guard.pf"
 SELF="$DIR/leak-guard.sh"
-LABEL="ru.iimperium.clodhelper.leakguard"
+LABEL="family.relab.vpn.leakguard"
 DAEMON="/Library/LaunchDaemons/$LABEL.plist"
 
 fail() { printf '{"ok":false,"status":null,"error":"%s"}\n' "$1"; exit 1; }
 
-services() { [ -f "$STATE" ] && sed -n 's/^ClodHelper 1 \(.*\)$/\1/p' "$STATE"; }
+services() { [ -f "$STATE" ] && sed -n 's/^RelabVPN 1 \(.*\)$/\1/p' "$STATE"; }
 
 status_json() {
     s=$(services)
@@ -45,7 +45,7 @@ nets_for() {
 apply() {
     nets=$(nets_for "$1")
     [ -n "$nets" ] || return 1
-    printf 'table <clod_guard> persist {%s }\nblock return out quick to <clod_guard>\n' "$nets" > "$RULES" || return 1
+    printf 'table <relab_guard> persist {%s }\nblock return out quick to <relab_guard>\n' "$nets" > "$RULES" || return 1
     /bin/chmod 644 "$RULES"
     # Якорь com.apple/* подключён в системном /etc/pf.conf; если основной
     # набор правил ещё не загружен (pf выключен с загрузки) - загрузить его.
@@ -65,6 +65,7 @@ apply() {
 }
 
 remove_rules() {
+    /sbin/pfctl -a com.apple/250.ClodHelper -F all >/dev/null 2>&1 || true
     /sbin/pfctl -a "$ANCHOR" -F all >/dev/null 2>&1
     [ -f "$TOKEN" ] && /sbin/pfctl -X "$(cat "$TOKEN")" >/dev/null 2>&1
     /bin/rm -f "$TOKEN" "$RULES"
@@ -82,7 +83,7 @@ install_daemon() {
 	<string>$LABEL</string>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>
-		<string>ru.iimperium.clodhelper</string>
+		<string>family.relab.vpn</string>
 	</array>
 	<key>ProgramArguments</key>
 	<array>
@@ -116,12 +117,12 @@ if [ "$ACTION" = Enable ]; then
         claude|telegram|claude,telegram|telegram,claude) ;;
         *) fail "Не выбраны сервисы для защиты." ;;
     esac
-    /bin/mkdir -p "$DIR" && /usr/sbin/chown root:wheel "$DIR" && /bin/chmod 755 "$DIR" || fail "Нет доступа к папке ClodHelper."
+    /bin/mkdir -p "$DIR" && /usr/sbin/chown root:wheel "$DIR" && /bin/chmod 755 "$DIR" || fail "Нет доступа к папке RelabVPN."
     apply "$SERVICES"
     rc=$?
     [ "$rc" = 2 ] && fail "Брандмауэр macOS уже настроен другой программой (например, Zapret). Защиту не включаю, чтобы не стереть её правила."
     [ "$rc" = 0 ] || fail "Не удалось включить правила брандмауэра."
-    printf 'ClodHelper 1 %s' "$SERVICES" > "$STATE" && /bin/chmod 644 "$STATE"
+    printf 'RelabVPN 1 %s' "$SERVICES" > "$STATE" && /bin/chmod 644 "$STATE"
     install_daemon
     status_json; exit 0
 fi

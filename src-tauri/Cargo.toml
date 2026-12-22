@@ -1,12 +1,12 @@
 [package]
-name = "clod-helper"
+name = "relab-vpn"
 version = "1.1.0"
 description = "Установщик Claude Code и Claude Desktop через прокси"
 authors = ["iimperium"]
 edition = "2021"
 
 [lib]
-name = "clod_helper_lib"
+name = "relab_vpn_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]
