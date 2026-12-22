@@ -618,10 +618,29 @@ pub fn set_strategy(name: String) -> Result<ZapretStatus, String> {
         let payload = mac_find_payload()
             .ok_or_else(|| "ZapretMac не найден. Сначала скачайте и перетащите его в «Программы».".to_string())?;
         let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
-        let (_, found) = mac_choose(&pairs, Some(name.trim()))
+        let (id, found) = mac_choose(&pairs, Some(name.trim()))
             .filter(|(id, disp)| id.eq_ignore_ascii_case(name.trim()) || disp.eq_ignore_ascii_case(name.trim()))
             .ok_or_else(|| "Такой стратегии в ZapretMac нет.".to_string())?;
         let s = crate::settings::set_zapret_strategy(found)?;
+        if let Some(data) = mac_data_dir() {
+            if data.join("lists").is_dir() {
+                let _ = std::fs::write(data.join("selected-strategy"), format!("{id}\n"));
+            }
+        }
+        // Если обход запущен и помощник уже стоит - применяем сразу, без пароля.
+        if running() && mac_helper_ready() {
+            if !crate::touchid::confirm("Сменить стратегию обхода") {
+                return Err("Подтверждение по отпечатку пальца отменено.".into());
+            }
+            if mac_helper_request("start", Some(&id)).is_ok() {
+                for _ in 0..25 {
+                    if running() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+            }
+        }
         Ok(status_of(&s))
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -1011,11 +1030,287 @@ fn mac_privileged(shell: &str, prompt: &str) -> Result<(), String> {
     })
 }
 
-/// Выполнить root-скрипт из ZapretMac через одно системное окно пароля.
+/// Служебный помощник zapret на macOS: root-LaunchDaemon, слушает
+/// `helper-control` в папке данных ZapretMac и делает только start/stop/pick.
+/// Ставится один раз (одно окно пароля), дальше запуск, остановка и подбор идут
+/// без окна пароля.
 #[cfg(target_os = "macos")]
-fn mac_run_privileged(script: &Path, prompt: &str) -> Result<(), String> {
-    let shell = format!("/bin/sh {}", sh_single_quote(&script.to_string_lossy()));
+const MAC_HELPER_LABEL: &str = "ru.iimperium.clodhelper.zapret";
+#[cfg(target_os = "macos")]
+const MAC_HELPER_SCRIPT_PATH: &str = "/Library/Application Support/ClodHelper/zapret-helper.sh";
+#[cfg(target_os = "macos")]
+const MAC_HELPER_PLIST_PATH: &str =
+    "/Library/LaunchDaemons/ru.iimperium.clodhelper.zapret.plist";
+#[cfg(target_os = "macos")]
+const MAC_HELPER_STATE: &str = "/Library/Application Support/ClodHelper/zapret-helper";
+#[cfg(target_os = "macos")]
+const MAC_HELPER_SCRIPT: &str = r#"#!/bin/sh
+set -u
+
+DATA="${1:-}"
+BASE="/Library/Application Support/ZapretMac"
+STATE="/Library/Application Support/ClodHelper/zapret-helper"
+RESULT="$STATE/result"
+LAST="$STATE/last-nonce"
+
+case "$DATA" in
+    /Users/*/'Library/Application Support/ZapretMac') ;;
+    *) exit 0 ;;
+esac
+
+/bin/mkdir -p "$STATE" 2>/dev/null || true
+
+get() {
+    /usr/bin/sed -n "s/^$1=//p" "$DATA/helper-control" 2>/dev/null | /usr/bin/head -1
+}
+
+write_result() {
+    N=$1
+    O=$2
+    E=${3:-}
+    TMP="$RESULT.tmp"
+    {
+        printf 'nonce=%s\n' "$N"
+        printf 'ok=%s\n' "$O"
+        if [ -n "$E" ]; then printf 'error=%s\n' "$E"; fi
+    } >"$TMP" 2>/dev/null || return 1
+    /bin/chmod 644 "$TMP" 2>/dev/null || true
+    /usr/sbin/chown root:wheel "$TMP" 2>/dev/null || true
+    /bin/mv -f "$TMP" "$RESULT" 2>/dev/null || true
+}
+
+while :; do
+    if [ -f "$DATA/helper-control" ]; then
+        NONCE=$(get nonce)
+        LAST_NONCE=$(/bin/cat "$LAST" 2>/dev/null || true)
+        if [ -n "$NONCE" ] && [ "$NONCE" != "$LAST_NONCE" ]; then
+            printf '%s\n' "$NONCE" >"$LAST" 2>/dev/null || true
+            ACTION=$(get action)
+            STRATEGY=$(get strategy)
+            TS=$(get ts)
+            NOW=$(/bin/date +%s)
+            AGE=999
+            case "$TS" in *[!0-9]*|'') ;; *) AGE=$((NOW - TS)) ;; esac
+            if [ "$AGE" -gt 120 ] || [ "$AGE" -lt -5 ]; then
+                write_result "$NONCE" 0 "Запрос помощника устарел"
+            else
+                OK=1
+                ERR=""
+                case "$ACTION" in
+                    start|restart)
+                        if [ -n "$STRATEGY" ]; then
+                            case "$STRATEGY" in
+                                *[!a-z0-9-]*|'')
+                                    OK=0
+                                    ERR="Некорректная стратегия"
+                                    ;;
+                                *)
+                                    if [ ! -f "$BASE/strategies/$STRATEGY.conf.in" ]; then
+                                        OK=0
+                                        ERR="Стратегия не найдена"
+                                    elif ! printf '%s\n' "$STRATEGY" >"$DATA/selected-strategy" 2>/dev/null; then
+                                        OK=0
+                                        ERR="Не удалось записать стратегию"
+                                    fi
+                                    ;;
+                            esac
+                        fi
+                        if [ "$OK" -eq 1 ]; then
+                            if ! /bin/sh "$BASE/restart.sh" >/dev/null 2>&1; then
+                                OK=0
+                                ERR="Не удалось запустить ZapretMac"
+                            fi
+                        fi
+                        ;;
+                    stop)
+                        /bin/sh "$BASE/stop.sh" >/dev/null 2>&1 || true
+                        ;;
+                    pick)
+                        OWNER_UID=$(/usr/bin/stat -f %u "$DATA" 2>/dev/null || true)
+                        OWNER_GID=$(/usr/bin/stat -f %g "$DATA" 2>/dev/null || true)
+                        case "$OWNER_UID:$OWNER_GID" in
+                            ''|:|*:|:*|*[!0-9:]*)
+                                OK=0
+                                ERR="Не удалось определить пользователя"
+                                ;;
+                            *)
+                                if ! /bin/sh "$BASE/test-strategies.sh" "$BASE" "$DATA" "$OWNER_UID" "$OWNER_GID" >/dev/null 2>&1; then
+                                    OK=0
+                                    ERR="Тест стратегий завершился с ошибкой"
+                                fi
+                                ;;
+                        esac
+                        ;;
+                    *)
+                        OK=0
+                        ERR="Неизвестное действие"
+                        ;;
+                esac
+                write_result "$NONCE" "$OK" "$ERR"
+            fi
+            /bin/rm -f "$DATA/helper-control" 2>/dev/null || true
+        fi
+    fi
+    /bin/sleep 0.5
+done
+"#;
+
+/// XML-описание LaunchDaemon помощника (путь к папке данных пользователя).
+#[cfg(target_os = "macos")]
+fn mac_helper_plist(data: &Path) -> String {
+    let data = crate::macos::xml_escape(&data.to_string_lossy());
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+<plist version=\"1.0\">\n\
+<dict>\n\
+    <key>Label</key>\n\
+    <string>{MAC_HELPER_LABEL}</string>\n\
+    <key>ProgramArguments</key>\n\
+    <array>\n\
+        <string>/bin/sh</string>\n\
+        <string>{MAC_HELPER_SCRIPT_PATH}</string>\n\
+        <string>{data}</string>\n\
+    </array>\n\
+    <key>RunAtLoad</key>\n\
+    <true/>\n\
+    <key>KeepAlive</key>\n\
+    <true/>\n\
+    <key>ThrottleInterval</key>\n\
+    <integer>2</integer>\n\
+    <key>StandardOutPath</key>\n\
+    <string>/Library/Application Support/ClodHelper/zapret-helper.log</string>\n\
+    <key>StandardErrorPath</key>\n\
+    <string>/Library/Application Support/ClodHelper/zapret-helper.log</string>\n\
+</dict>\n\
+</plist>\n"
+    )
+}
+
+/// Установлен и загружен ли помощник (без обращения к паролю).
+#[cfg(target_os = "macos")]
+fn mac_helper_ready() -> bool {
+    if !Path::new(MAC_HELPER_PLIST_PATH).is_file() || !Path::new(MAC_HELPER_SCRIPT_PATH).is_file() {
+        return false;
+    }
+    std::process::Command::new("/bin/launchctl")
+        .args(["print", &format!("system/{MAC_HELPER_LABEL}")])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// Разбор ответа помощника: `nonce=…`, `ok=1|0`, `error=…`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn parse_helper_result(text: &str) -> (String, bool, Option<String>) {
+    let mut nonce = String::new();
+    let mut ok = false;
+    let mut error = None;
+    for line in text.lines() {
+        if let Some((key, value)) = line.trim().split_once('=') {
+            match key {
+                "nonce" => nonce = value.trim().to_string(),
+                "ok" => ok = value.trim() == "1",
+                "error" => error = Some(value.trim().to_string()),
+                _ => {}
+            }
+        }
+    }
+    (nonce, ok, error)
+}
+
+/// Shell-команда установки помощника (и Payload ZapretMac, если нужно).
+#[cfg(target_os = "macos")]
+fn mac_helper_install_shell(payload_to_install: Option<&Path>, data: &Path) -> String {
+    use base64::Engine;
+    let enc = |text: &str| base64::engine::general_purpose::STANDARD.encode(text.as_bytes());
+    let mut shell = String::from("set -e; ");
+    if let Some(payload) = payload_to_install {
+        let install = payload.join("install.sh");
+        shell.push_str(&format!(
+            "/bin/sh {} {} {}; ",
+            sh_single_quote(&install.to_string_lossy()),
+            sh_single_quote(&payload.to_string_lossy()),
+            sh_single_quote(&data.to_string_lossy())
+        ));
+    }
+    let plist = mac_helper_plist(data);
+    shell.push_str(&format!(
+        "/bin/mkdir -p '/Library/Application Support/ClodHelper' '{state}'; \
+/bin/chmod 755 '/Library/Application Support/ClodHelper' '{state}'; \
+/bin/echo {script} | /usr/bin/base64 -D > '{script_path}'; \
+/usr/sbin/chown root:wheel '{script_path}'; /bin/chmod 755 '{script_path}'; \
+/bin/echo {plist_b64} | /usr/bin/base64 -D > '{plist_path}'; \
+/usr/sbin/chown root:wheel '{plist_path}'; /bin/chmod 644 '{plist_path}'; \
+/bin/launchctl bootout system/{label} >/dev/null 2>&1 || true; \
+/bin/launchctl enable system/{label} >/dev/null 2>&1 || true; \
+I=0; while ! /bin/launchctl bootstrap system '{plist_path}' 2>/dev/null; do \
+  I=$((I+1)); if [ \"$I\" -gt 10 ]; then exit 1; fi; \
+  /bin/sleep 0.5; \
+done; exit 0",
+        state = MAC_HELPER_STATE,
+        script = enc(MAC_HELPER_SCRIPT),
+        script_path = MAC_HELPER_SCRIPT_PATH,
+        plist_b64 = enc(&plist),
+        plist_path = MAC_HELPER_PLIST_PATH,
+        label = MAC_HELPER_LABEL
+    ));
+    shell
+}
+
+/// Поставить помощника (и при необходимости Payload ZapretMac) - одно окно
+/// пароля. Дальше окно программы общается с помощником через файлы данных.
+#[cfg(target_os = "macos")]
+fn mac_ensure_helper(payload_to_install: Option<&Path>, data: &Path, prompt: &str) -> Result<(), String> {
+    if mac_helper_ready() {
+        return Ok(());
+    }
+    let shell = mac_helper_install_shell(payload_to_install, data);
     mac_privileged(&shell, prompt)
+}
+
+/// Передать помощнику действие (start с id стратегии, stop или pick) и
+/// дождаться ответа. Без окна пароля.
+#[cfg(target_os = "macos")]
+fn mac_helper_request(action: &str, strategy: Option<&str>) -> Result<(), String> {
+    let data = mac_data_dir().ok_or_else(|| "Не найдена папка пользователя.".to_string())?;
+    std::fs::create_dir_all(&data).map_err(|e| format!("Не удалось создать {}: {e}", data.display()))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?;
+    let nonce = now.as_nanos().to_string();
+    let mut body = format!("nonce={nonce}\naction={action}\nts={}\n", now.as_secs());
+    if let Some(strategy) = strategy {
+        body.push_str(&format!("strategy={strategy}\n"));
+    }
+    let tmp = data.join("helper-control.tmp");
+    let control = data.join("helper-control");
+    std::fs::write(&tmp, body).map_err(|e| format!("Не удалось передать запрос помощнику: {e}"))?;
+    std::fs::rename(&tmp, &control).map_err(|e| format!("Не удалось передать запрос помощнику: {e}"))?;
+    let wait = if action == "pick" { 900 } else { 60 };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(wait);
+    let result_path = Path::new(MAC_HELPER_STATE).join("result");
+    loop {
+        if let Ok(text) = std::fs::read_to_string(&result_path) {
+            let (got, ok, error) = parse_helper_result(&text);
+            if got == nonce {
+                if ok {
+                    return Ok(());
+                }
+                return Err(error.unwrap_or_else(|| "Помощник ZapretMac не выполнил действие.".into()));
+            }
+        }
+        if std::time::Instant::now() > deadline {
+            let _ = std::fs::remove_file(&control);
+            return Err(if action == "pick" {
+                "Подбор стратегии не завершился за отведённое время.".into()
+            } else {
+                "Помощник ZapretMac не ответил. Перезапустите программу или повторите.".into()
+            });
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
 }
 
 /// Списки и выбранная стратегия в папке пользователя - как их готовит
@@ -1068,6 +1363,17 @@ fn mac_default_route() -> String {
         .unwrap_or_default()
 }
 
+/// macOS: поставить помощника сразу при запуске приложения, если ZapretMac
+/// уже установлен (одно окно пароля). При отмене тихо ждём следующего раза.
+#[cfg(target_os = "macos")]
+pub fn mac_bootstrap_helper() {
+    if mac_helper_ready() || mac_installed_payload().is_none() {
+        return;
+    }
+    let Some(data) = mac_data_dir() else { return };
+    let _ = mac_ensure_helper(None, &data, "Clod Helper ставит служебного помощника обхода блокировок.");
+}
+
 #[cfg(target_os = "macos")]
 fn start_mac() -> Result<ZapretStatus, String> {
     if running() {
@@ -1094,31 +1400,26 @@ fn start_mac() -> Result<ZapretStatus, String> {
         tracing::warn!("zapret: исключения прокси не записались: {e}");
     }
     let _ = crate::settings::set_zapret_strategy(name);
-    match installed {
-        Some(_) => {
-            let script = Path::new(MAC_PAYLOAD).join("restart.sh");
-            mac_run_privileged(&script, "Clod Helper запускает обход блокировок.")?;
-        }
-        None => {
-            let install = payload.join("install.sh");
-            let shell = format!(
-                "/bin/sh {} {} {}",
-                sh_single_quote(&install.to_string_lossy()),
-                sh_single_quote(&payload.to_string_lossy()),
-                sh_single_quote(&data.to_string_lossy())
-            );
-            mac_privileged(&shell, "Clod Helper устанавливает обход блокировок (ZapretMac).")
-                .map_err(|e| e.replace("ZapretMac:", "Не удалось установить ZapretMac:"))?;
-        }
+    let had_helper = mac_helper_ready();
+    if !had_helper {
+        let need = if installed.is_some() { None } else { Some(payload.as_path()) };
+        mac_ensure_helper(
+            need,
+            &data,
+            "Clod Helper устанавливает обход блокировок и служебного помощника (ZapretMac).",
+        )?;
+    } else if !crate::touchid::confirm("Включить обход блокировок") {
+        return Err("Подтверждение по отпечатку пальца отменено.".into());
     }
-    // install.sh/restart.sh запускают службу; utunws появляется не сразу.
-    for _ in 0..50 {
+    // Дальше запуск идёт через помощника - без пароля.
+    mac_helper_request("start", Some(&id))?;
+    for _ in 0..75 {
         if running() {
             return Ok(status());
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    Err("Служба запущена, но utunws не появился. Откройте ZapretMac и проверьте его меню.".into())
+    Err("Помощник запустил службу, но utunws не появился. Проверьте ZapretMac и повторите.".into())
 }
 
 #[cfg(target_os = "macos")]
@@ -1126,15 +1427,21 @@ fn stop_mac() -> Result<ZapretStatus, String> {
     if !running() {
         return Ok(status());
     }
-    let script = Path::new(MAC_PAYLOAD).join("stop.sh");
-    mac_run_privileged(&script, "Clod Helper останавливает обход блокировок.")?;
-    for _ in 0..30 {
+    let data = mac_data_dir().ok_or_else(|| "Не найдена папка пользователя.".to_string())?;
+    let had_helper = mac_helper_ready();
+    if !had_helper {
+        mac_ensure_helper(None, &data, "Clod Helper ставит помощника для остановки обхода.")?;
+    } else if !crate::touchid::confirm("Выключить обход блокировок") {
+        return Err("Подтверждение по отпечатку пальца отменено.".into());
+    }
+    mac_helper_request("stop", None)?;
+    for _ in 0..50 {
         if !running() {
             return Ok(status());
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    Err("Не удалось остановить utunws. Запустите stop.sh из /Library/Application Support/ZapretMac вручную.".into())
+    Err("Не удалось остановить utunws. Повторите «Выключить» ещё раз.".into())
 }
 
 /// Запустить перебор стратегий и выбрать лучшую. Во время теста ZapretStatus
@@ -1154,27 +1461,20 @@ pub fn pick_best() -> Result<ZapretStatus, String> {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn id_out(flag: &str) -> Result<String, String> {
-    let out = std::process::Command::new("/usr/bin/id")
-        .arg(flag)
-        .output()
-        .map_err(|e| format!("Не удалось узнать uid/gid пользователя: {e}"))?;
-    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if out.status.success() && !text.is_empty() {
-        Ok(text)
-    } else {
-        Err("Не удалось узнать uid/gid пользователя.".into())
-    }
-}
-
-/// macOS: штатный тест стратегий ZapretMac (test-strategies.sh) под одним
-/// окном пароля. Он сам гоняет YouTube и Discord по каждой стратегии и пишет
-/// отчёт «strategy-test.txt»; мы применяем лучшую из отчёта.
+/// macOS: штатный тест стратегий ZapretMac (test-strategies.sh) через
+/// служебного помощника (без окна пароля, если помощник уже стоит). Он сам
+/// гоняет YouTube и Discord по каждой стратегии и пишет отчёт
+/// «strategy-test.txt»; мы применяем лучшую из отчёта.
 #[cfg(target_os = "macos")]
 fn pick_mac() -> Result<ZapretStatus, String> {
+    if let Some(iface) = mac_vpn_tunnel(&mac_default_route()) {
+        return Err(format!(
+            "Включён VPN (туннель {iface}). Подбор стратегий работает только с прямым подключением: выключите VPN и повторите."
+        ));
+    }
     let s = crate::settings::load();
-    let payload = match mac_find_payload() {
+    let installed = mac_installed_payload();
+    let payload = match installed.clone().or_else(mac_app_payload) {
         Some(p) => p,
         None => ensure_mac()?,
     };
@@ -1187,24 +1487,19 @@ fn pick_mac() -> Result<ZapretStatus, String> {
     if let Err(e) = apply_proxy_exclusions(&data, &proxies) {
         tracing::warn!("zapret: исключения прокси не записались: {e}");
     }
+    let had_helper = mac_helper_ready();
+    if !had_helper {
+        let need = if installed.is_some() { None } else { Some(payload.as_path()) };
+        mac_ensure_helper(need, &data, "Clod Helper ставит помощника для подбора стратегии.")?;
+    } else if !crate::touchid::confirm("Подобрать стратегию обхода") {
+        return Err("Подтверждение по отпечатку пальца отменено.".into());
+    }
     let was_running = running();
-    let uid = id_out("-u")?;
-    let gid = id_out("-g")?;
     let _ = std::fs::remove_file(data.join("strategy-test-cancel"));
-    let script = payload.join("test-strategies.sh");
-    let shell = format!(
-        "/bin/sh {} {} {} {} {}",
-        sh_single_quote(&script.to_string_lossy()),
-        sh_single_quote(&payload.to_string_lossy()),
-        sh_single_quote(&data.to_string_lossy()),
-        uid,
-        gid
-    );
-    let run = mac_privileged(&shell, "Clod Helper подбирает стратегию обхода.");
-    if let Err(e) = run {
+    if let Err(e) = mac_helper_request("pick", None) {
         let _ = std::fs::remove_file(data.join("strategy-test-progress"));
         let _ = std::fs::remove_file(data.join("strategy-test-cancel"));
-        return Err(e.replace("ZapretMac:", "Подбор стратегии:"));
+        return Err(e);
     }
     let report = std::fs::read_to_string(data.join("strategy-test.txt")).unwrap_or_default();
     let (id, name) = winner_from_report(&pairs, &report)?;
@@ -1213,8 +1508,7 @@ fn pick_mac() -> Result<ZapretStatus, String> {
         return Err(format!("Не удалось записать стратегию ZapretMac: {e}"));
     }
     if was_running {
-        let restart = Path::new(MAC_PAYLOAD).join("restart.sh");
-        mac_run_privileged(&restart, "Clod Helper включает подобранную стратегию.")?;
+        mac_helper_request("start", Some(&id))?;
         for _ in 0..50 {
             if running() {
                 break;
@@ -1596,6 +1890,161 @@ mod tests {
         let (id, _) = winner_from_report(&pairs, "\nЛучшая: незнакомая, general (ALT2) (30/36)\n").unwrap();
         assert_eq!(id, "general-alt2");
         assert!(winner_from_report(&pairs, "\nЛучшая: незнакомая (1/36)\n").is_err());
+    }
+
+    #[test]
+    #[ignore = "живой тест: перебирает стратегии ZapretMac (нужен пароль администратора)"]
+    fn live_pick_mac_selects_strategy() {
+        #[cfg(target_os = "macos")]
+        {
+            let before = crate::zapret::status();
+            let after = crate::zapret::pick_best().expect("подбор стратегии");
+            assert!(after.strategy.is_some(), "стратегия не выбрана: {:?}", after);
+            assert!(!after.testing, "тест не завершился");
+            assert!(after.test_progress.is_none(), "шаг теста не очищен");
+            println!(
+                "до: {:?} (запущен={}), после: {:?} (запущен={})",
+                before.strategy, before.running, after.strategy, after.running
+            );
+        }
+    }
+
+    #[test]
+    fn helper_result_is_parsed() {
+        let (nonce, ok, error) = parse_helper_result("nonce=123\nok=1\n");
+        assert_eq!(nonce, "123");
+        assert!(ok);
+        assert_eq!(error, None);
+        let (nonce, ok, error) = parse_helper_result("nonce=9\nok=0\nerror=Стратегия не найдена\n");
+        assert_eq!(nonce, "9");
+        assert!(!ok);
+        assert_eq!(error.as_deref(), Some("Стратегия не найдена"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn helper_script_handles_start_stop_pick() {
+        let root = temp_dir("helper-sim");
+        let base = root.join("base");
+        let data = root.join("data");
+        let state = root.join("state");
+        fs::create_dir_all(base.join("strategies")).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        fs::create_dir_all(&state).unwrap();
+        fs::write(base.join("strategies").join("general-alt11.conf.in"), b"").unwrap();
+        let calls = base.join("calls");
+        for action in ["restart", "stop"] {
+            fs::write(
+                base.join(format!("{action}.sh")),
+                format!("#!/bin/sh\necho {action} >> \"{}\"\nexit 0\n", calls.display()),
+            )
+            .unwrap();
+        }
+        fs::write(
+            base.join("test-strategies.sh"),
+            format!(
+                "#!/bin/sh\necho \"pick $1 $2 $3 $4\" >> \"{}\"\nprintf '\\nЛучшая: general (ALT11) (36/36)\\n' > \"$2/strategy-test.txt\"\nexit 0\n",
+                calls.display()
+            ),
+        )
+        .unwrap();
+        // Копия скрипта помощника с подменой системных путей (тест не root).
+        let script = MAC_HELPER_SCRIPT
+            .replace(
+                "BASE=\"/Library/Application Support/ZapretMac\"",
+                &format!("BASE=\"{}\"", base.display()),
+            )
+            .replace(
+                "STATE=\"/Library/Application Support/ClodHelper/zapret-helper\"",
+                &format!("STATE=\"{}\"", state.display()),
+            )
+            .replace(
+                "case \"$DATA\" in\n    /Users/*/'Library/Application Support/ZapretMac') ;;\n    *) exit 0 ;;\nesac",
+                ":",
+            );
+        let script_path = root.join("helper.sh");
+        fs::write(&script_path, &script).unwrap();
+        let mut child = std::process::Command::new("/bin/sh")
+            .arg(&script_path)
+            .arg(&data)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let request = |nonce: &str, body: &str, expect_ok: bool| -> Option<String> {
+            let ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs();
+            fs::write(data.join("helper-control.tmp"), format!("nonce={nonce}\n{body}\nts={ts}\n")).unwrap();
+            fs::rename(data.join("helper-control.tmp"), data.join("helper-control")).unwrap();
+            let result = state.join("result");
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(6);
+            loop {
+                if let Ok(t) = fs::read_to_string(&result) {
+                    let (got, ok, error) = parse_helper_result(&t);
+                    if got == nonce {
+                        assert_eq!(ok, expect_ok, "nonce {nonce}: {t}");
+                        return error;
+                    }
+                }
+                if std::time::Instant::now() > deadline {
+                    panic!("помощник не ответил на {nonce}");
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        };
+        request("1", "action=start\nstrategy=general-alt11", true);
+        assert_eq!(fs::read_to_string(data.join("selected-strategy")).unwrap(), "general-alt11\n");
+        request("2", "action=start\nstrategy=../../../etc/passwd", false);
+        let err = request("3", "action=sop", false);
+        assert_eq!(err.as_deref(), Some("Неизвестное действие"));
+        request("4", "action=stop", true);
+        request("5", "action=pick", true);
+        let log = fs::read_to_string(&calls).unwrap();
+        assert!(log.contains("restart"), "{log}");
+        assert!(log.contains("stop"), "{log}");
+        assert!(log.contains(&format!("pick {} {}", base.display(), data.display())), "{log}");
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_helper_script_and_plist_are_valid() {
+        let dir = temp_dir("helper");
+        let script = dir.join("helper.sh");
+        fs::write(&script, MAC_HELPER_SCRIPT).unwrap();
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-n", script.to_str().unwrap()])
+            .status()
+            .unwrap();
+        assert!(status.success(), "у helper-скрипта синтаксическая ошибка");
+        let plist = mac_helper_plist(Path::new("/Users/u/Library/Application Support/ZapretMac"));
+        assert!(plist.contains("<string>ru.iimperium.clodhelper.zapret</string>"));
+        assert!(plist.contains("<string>/Library/Application Support/ClodHelper/zapret-helper.sh</string>"));
+        assert!(plist.contains("<string>/Users/u/Library/Application Support/ZapretMac</string>"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[ignore = "живой тест: помощник zapret - стоп/старт по отпечатку пальца"]
+    fn live_helper_stop_start_without_prompt() {
+        #[cfg(target_os = "macos")]
+        {
+            assert!(crate::zapret::mac_helper_ready(), "помощник не установлен");
+            if crate::zapret::status().running {
+                let t = std::time::Instant::now();
+                let stopped = crate::zapret::stop().expect("остановить по отпечатку");
+                assert!(!stopped.running, "utunws остался запущен");
+                println!("остановка по отпечатку: {:?}", t.elapsed());
+            }
+            let t = std::time::Instant::now();
+            let started = crate::zapret::start().expect("запустить по отпечатку");
+            assert!(started.running, "обход не поднялся");
+            println!("запуск по отпечатку: {:?}, стратегия {:?}", t.elapsed(), started.strategy);
+        }
     }
 
     #[test]

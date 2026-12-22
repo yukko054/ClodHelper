@@ -49,6 +49,8 @@ mod tasks;
 mod telegram;
 mod traffic;
 mod tray_pin;
+#[cfg(target_os = "macos")]
+mod touchid;
 mod browser_ext;
 mod browser_policy;
 mod bypass_watch;
@@ -431,6 +433,12 @@ pub fn run() {
             // PATH из login-шелла - в фоне; запуски node/npm ждут его барьер.
             #[cfg(not(target_os = "windows"))]
             macos::spawn_path_resolver();
+
+            // macOS: если ZapretMac уже стоит, помощник обхода ставится сразу
+            // при запуске (одно окно пароля), дальше он всегда работает под root,
+            // а действия подтверждаются отпечатком пальца. Отмена не мешает.
+            #[cfg(target_os = "macos")]
+            std::thread::spawn(crate::zapret::mac_bootstrap_helper);
 
             let handles = setup_tray(app.handle())?;
 
