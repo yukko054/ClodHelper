@@ -137,6 +137,13 @@ pub struct Settings {
     /// с «Сайтами». None - включено (по умолчанию).
     #[serde(default)]
     pub block_google_ads: Option<bool>,
+    /// Папка с распакованным zapret-discord-youtube (обход блокировок YouTube
+    /// и Discord, Windows). None - папка не выбрана.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zapret_dir: Option<String>,
+    /// Выбранная стратегия zapret: имя файла general*.bat из этой папки.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zapret_strategy: Option<String>,
     /// Снимать ли проверку региона в файлах Antigravity. None/false - выключено
     /// (по умолчанию): правка чужой программы, включается тумблером вручную.
     #[serde(default)]
@@ -945,6 +952,14 @@ pub fn google_ads_blocked(s: &Settings) -> bool {
 pub fn set_google_ads_blocked(on: bool) -> Result<Settings, String> {
     with_settings(|s| {
         s.block_google_ads = Some(on);
+        Ok(())
+    })
+}
+
+/// Выбранная стратегия zapret (имя файла general*.bat из папки zapret_dir).
+pub fn set_zapret_strategy(name: String) -> Result<Settings, String> {
+    with_settings(|s| {
+        s.zapret_strategy = Some(name);
         Ok(())
     })
 }

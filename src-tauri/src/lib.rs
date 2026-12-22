@@ -78,6 +78,7 @@ mod win;
 mod wincom;
 #[cfg(any(target_os = "windows", test))]
 mod fwrule;
+mod zapret;
 
 use tauri::{
     tray::TrayIconBuilder,
@@ -384,6 +385,11 @@ pub fn run() {
             commands::claude_telemetry_set,
             commands::google_ads_get,
             commands::google_ads_set,
+            commands::zapret_status,
+            commands::zapret_set_dir,
+            commands::zapret_set_strategy,
+            commands::zapret_start,
+            commands::zapret_stop,
             commands::antigravity_status,
             commands::antigravity_patch_get,
             commands::antigravity_patch_set,

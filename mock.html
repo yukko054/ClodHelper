@@ -10,7 +10,7 @@
 <!--
   Стенд интерфейса без Tauri: подставной бэкенд с реалистичными данными.
   npm run mock → http://localhost:1420/mock.html (в vite build не входит).
-  ?still - без анимаций (для снимков), ?platform=win - интерфейс Windows
+  ?still - без анимаций (для снимков), ?platform=win - интерфейс Windows (?zapretbad / ?zapretfail - обход блокировок с ошибкой);
   (?platform=linux - Linux: данные как у Mac, браузер называет себя Linux),
   ?fresh - первый запуск: моста ещё нет, открывается мастер (?wizfail -
   проверка через мост не прошла, как в жизни: установка доходит до конца, шаг выбора
@@ -71,30 +71,22 @@
   ?idle - через мост ничего не включено (строка «Через прокси сейчас ничего не идёт» на Обзоре);
   ?idle&noclaude - то же, и Claude Desktop не установлен; «Включить Claude Desktop» убирает строку.
   ?claudedirect - Claude Desktop открыт без прокси («Открыть» предлагает перезапуск); ?relaunchfail - перезапуск не вышел.
-  ?deeplink - программа открыта ссылкой clodhelper://add?key=... (купленный прокси, новый адрес);
-  ?deeplink=update - тот же адрес уже в пуле, ?deeplink=fail - магазин не ответил.
+  ?deeplink - программа открыта ссылкой clodhelper://add?key=... (купленный прокси, новый адрес); ?deeplink=update - тот же адрес уже в пуле, ?deeplink=fail - магазин не ответил.
   ?shopproxy - в пуле прокси из магазина со сроком, ?shopproxy=expired - срок прошёл, прокси не отвечает.
   __shopAdds, __shopRemembered, __renewed - что окно отправило в магазинные команды.
   window.__shopLink() - ссылка пришла в уже запущенную программу; __shopClaims - запрошенные ключи.
-  ?cause=auth|silent|closed|5xx|bridge - второй прокси не работает по этой причине (на «Обзоре» -
-  раскрытие с причиной и кнопкой); ?ru - основной прокси в России (флаг из кэша гео).
-  ?vpn=wg|tun - включён VPN WireGuard / безымянный туннель; ?vpn=sota - SOTA VPN стёр
-  прокси-переменные. window.__replaced - вызовы proxy_replace.
-  ?down=1&oldname - у неработающего третьего прокси есть имя «CD - old2»; ?muted - предупреждение
-  о нём скрыто (proxy_alerts_muted_get).
-  Куда пойдёт адрес («Сайты»): site_route по списку стенда (sites_set теперь запоминает список),
-  совпадение по суффиксу домена, AI-домены claude.ai/anthropic.com/chatgpt.com/openai.com и др.
+  ?cause=auth|silent|closed|5xx|bridge - второй прокси не работает по этой причине (на «Обзоре» - раскрытие с причиной и кнопкой); ?ru - основной прокси в России (флаг из кэша гео).
+  ?vpn=wg|tun - включён VPN WireGuard / безымянный туннель; ?vpn=sota - SOTA VPN стёр прокси-переменные. window.__replaced - вызовы proxy_replace.
+  ?down=1&oldname - у неработающего третьего прокси есть имя «CD - old2»; ?muted - предупреждение о нём скрыто (proxy_alerts_muted_get).
+  Куда пойдёт адрес («Сайты»): site_route по списку стенда (sites_set теперь запоминает список), совпадение по суффиксу домена, AI-домены claude.ai/anthropic.com/chatgpt.com/openai.com и др.
   ?sitesall - режим «весь трафик»; ?sitesdead - ни один браузер не подключён, автонастройка выключена;
-  ?routefail - site_route падает (как в программе, где команды ещё нет: окно считает ответ по списку
-  сайтов, с пометкой); ?statusslow - sites_status отвечает 2 с (пока ждём, «Куда пойдёт адрес» молчит);
+  ?routefail - site_route падает (как в программе, где команды ещё нет: окно считает ответ по списку сайтов, с пометкой); ?statusslow - sites_status отвечает 2 с (пока ждём, «Куда пойдёт адрес» молчит);
   window.__routeCalls - входы site_route. sites_get, sites_set и sites_normalize отвечает сам стенд (список
   живёт в нём); подмена через window.__mockOverrides для них тоже работает, но целиком (список не запоминается).
-  ?live - мост каждые 5 с шлёт событие bridge-health с растущими счётчиками (как монитор
-  программы); ?live=same - один и тот же снимок; ?livems=1000 - другой период.
+  ?live - мост каждые 5 с шлёт событие bridge-health с растущими счётчиками (как монитор программы); ?live=same - один и тот же снимок; ?livems=1000 - другой период.
   window.__healthEvents - сколько событий отправлено. ?slowboot - settings_get отвечает 1,5 с
   (заставка «Проверяю…» при запуске).
-  ?notask - задача автозапуска моста пропала (?taskfail - «Исправить» падает, ?taskfail=denied - отказ
-  Планировщика в правах, как у бэкенда); ?checkfail - проверка
+  ?notask - задача автозапуска моста пропала (?taskfail - «Исправить» падает, ?taskfail=denied - отказ Планировщика в правах, как у бэкенда); ?checkfail - проверка
   приватности падает, связь есть; ?testfail - тест соединения не прошёл; ?removefail - «Убрать из
   списка» падает. Остановка моста идёт 0,7 с (видно спиннер).
   Трей (?view=tray): ?down=all - трей пишет «Прокси не отвечает», ?cause=auth|silent|... и ?down=1 - перебои
@@ -105,13 +97,10 @@
   ?restartfail - shim_restart падает (трей: «Мост перезапущен» не пишется), window.__restarts - вызовы shim_restart;
   window.__connOverride = [...] - connection_events отвечает этим списком; window.__emit("connection:changed") - журнал изменился.
   Трей, причина: ?rupin - Claude закреплён за вторым прокси (не за первым), и он в России: карточка «в России» должна быть.
-  Трей, быстрый запуск: ряд значков берётся из apps_list (по умолчанию 6 приложений, в ряду 3 + «Ещё 3»);
-  клик - apps_launch (window.__launched), ?claudedirect - вопрос «Перезапустить». Окно трея 332x460.
+  Трей, быстрый запуск: ряд значков берётся из apps_list (по умолчанию 6 приложений, в ряду 3 + «Ещё 3»); клик - apps_launch (window.__launched), ?claudedirect - вопрос «Перезапустить». Окно трея 332x460.
   ?aitools - в «Приложениях» ещё Cursor и Devin Desktop (бывший Windsurf), папка AI.
-  ?gone - VS Code и Antigravity не установлены, но сохранены в настройках (включены, свой прокси): как бэкенд,
-  стенд не отдаёт их в apps_list, строк нет нигде; ?gone=claude - и Claude Desktop не установлен (и его строки нет).
-  ?longnames - имена «Telegram Desktop» и «Yandex Browser»; ?launchslow - запуск идёт 0,7 с; window.__mockApps - список
-  apps_list (можно дописать); window.__emit("tauri://focus"|"tauri://blur") - окно трея показали / спрятали.
+  ?gone - VS Code и Antigravity не установлены, но сохранены в настройках (включены, свой прокси): как бэкенд, стенд не отдаёт их в apps_list, строк нет нигде; ?gone=claude - и Claude Desktop не установлен (и его строки нет).
+  ?longnames - имена «Telegram Desktop» и «Yandex Browser»; ?launchslow - запуск идёт 0,7 с; window.__mockApps - список apps_list (можно дописать); window.__emit("tauri://focus"|"tauri://blur") - окно трея показали / спрятали.
   Уведомление в углу (?view=toast&n=...): n=update-0.9.5 - обновление с кнопками «Обновить» и «Напомнить завтра» (update_snooze пишет в
   window.__snoozed; ?snoozefail - команды нет, ошибка); n=proxy-down&t=...&s=...[&h=адрес] - «Прокси не отвечает» с кнопкой
   «Проверить» (настоящий запрос через мост, shim_test, 0,8 с; по умолчанию не прошёл, &testok - прошёл); n=proxy-back&t=...&s=... - «Прокси снова работает»
@@ -1068,6 +1057,7 @@
     window.__emit("shop:link", null);
   };
   const shopHost = params.get("deeplink") === "update" ? "185.68.187.138:8000" : "45.142.7.19:8000";
+  let zapret = { supported: true, dir: null, available: false, strategies: [], strategy: null, running: false, problem: null };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
     transformCallback: (cb) => {
@@ -1588,6 +1578,7 @@
       }
       if (cmd === "plugin:dialog|open") {
         const ext = args.options && args.options.filters && args.options.filters[0] && args.options.filters[0].extensions;
+        if (args.options && args.options.directory) return params.has("dialogcancel") ? null : "C:\\zapret-discord-youtube";
         if (params.has("dialogcancel") || !(ext && ext.includes("clodhelper"))) return null;
         return "C:\\Users\\user\\Documents\\clod-helper-настройки-2026-11-20.clodhelper";
       }
@@ -2030,6 +2021,15 @@
         if (params.has("sitesall")) return { host, route: "proxy", reason: "all", proxy: proxyOf(null) };
         return { host, route: "direct", reason: "not_listed" };
       }
+      // Обход блокировок (zapret-discord-youtube): ?zapretbad - папка не подходит, ?zapretfail - включение падает.
+      if (cmd === "zapret_status") return structuredClone(zapret);
+      if (cmd === "zapret_set_dir") {
+        zapret = args.path && !params.has("zapretbad") ? { ...zapret, dir: args.path, available: true, problem: null, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat" } : { ...zapret, dir: null, available: false, problem: args.path ? "В папке нет bin\\winws2.exe." : null, strategies: [], strategy: null };
+        return structuredClone(zapret);
+      }
+      if (cmd === "zapret_set_strategy") { zapret.strategy = args.name; return structuredClone(zapret); }
+      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; zapret.running = true; return structuredClone(zapret); }
+      if (cmd === "zapret_stop") { zapret.running = false; return structuredClone(zapret); }
       if (cmd in R) return structuredClone(R[cmd]);
       if (cmd in SITES) return structuredClone(SITES[cmd]);
       (window.__mockMisses ||= []).push(cmd);

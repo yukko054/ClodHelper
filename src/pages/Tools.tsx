@@ -36,8 +36,9 @@ import {
 } from "../lib/api";
 import { fadeInUp, staggerContainer } from "../lib/motion";
 import { playWipeSound, unlockWipeSound } from "../lib/wipeSound";
-import { isMac, isLinux } from "../lib/platform";
+import { isMac, isLinux, isWindows } from "../lib/platform";
 import { cn } from "../lib/cn";
+import { ZapretCard } from "../components/ZapretCard";
 import { useUiActive } from "../lib/uiLive";
 import type { ChatsArchive, WipeGroup, WipeResult, WipeScan } from "../lib/types";
 
@@ -1160,10 +1161,7 @@ function ClodScanCard() {
   );
 }
 
-/*
-  Инструменты: разовые действия, которые не относятся к мосту напрямую.
-  Очистка данных аккаунта Claude для смены аккаунта и архив локальных чатов.
-*/
+/* Инструменты: разовые действия вне моста: очистка Claude, архив чатов, обход блокировок. */
 export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
   return (
     <motion.div
@@ -1174,13 +1172,14 @@ export function Tools({ onOpenApps }: { onOpenApps: () => void }) {
     >
       <motion.header variants={fadeInUp}>
         <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.02em] text-vb-fg">Инструменты</h1>
-        <p className="mt-1 text-[12.5px] text-vb-silver-faint">Разовые действия для Claude</p>
+        <p className="mt-1 text-[12.5px] text-vb-silver-faint">{isWindows ? "Разовые действия и обход блокировок" : "Разовые действия для Claude"}</p>
       </motion.header>
       <div className="mt-5">
         {/* Linux: очистка знает папки Claude Desktop только Windows и macOS. */}
         {!isLinux && <ClaudeWipeCard onOpenApps={onOpenApps} />}
         <ChatsArchiveCard />
         <ClodScanCard />
+        <ZapretCard />
       </div>
     </motion.div>
   );

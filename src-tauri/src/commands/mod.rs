@@ -31,6 +31,7 @@ mod windows;
 mod sites;
 mod transfer;
 mod vpn_fallback;
+mod zapret;
 
 pub(crate) use setup::*;
 pub(crate) use sites::*;
@@ -46,6 +47,7 @@ pub(crate) use wizard::*;
 pub(crate) use proxies::*;
 pub(crate) use windows::*;
 pub(crate) use vpn_fallback::*;
+pub(crate) use zapret::*;
 
 #[cfg(test)]
 mod tests {

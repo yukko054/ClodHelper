@@ -71,6 +71,14 @@ pub enum Request {
         #[serde(default)]
         programs: Vec<String>,
     },
+    /// zapret-discord-youtube: запустить стратегию general*.bat из папки
+    /// (WinDivert требует прав администратора).
+    ZapretRun {
+        dir: String,
+        strategy: String,
+    },
+    /// zapret-discord-youtube: остановить winws2.exe.
+    ZapretStop,
     /// Прокси для программ из магазина с окном на движке Edge
     /// (webview2_route.rs): записать (AppID, аргументы) и снять по AppID.
     #[serde(rename = "webview2-args")]
@@ -253,6 +261,18 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 return Err("Нужны права администратора.".into());
             }
             crate::firewall::apply_elevated(programs).map(|()| serde_json::json!({}))
+        }
+        Request::ZapretRun { dir, strategy } => {
+            if !admin {
+                return Err("Нужны права администратора.".into());
+            }
+            crate::zapret::run_elevated(dir, strategy)
+        }
+        Request::ZapretStop => {
+            if !admin {
+                return Err("Нужны права администратора.".into());
+            }
+            crate::zapret::stop_elevated()
         }
         Request::WebView2Args { set, remove } => {
             if !admin {
