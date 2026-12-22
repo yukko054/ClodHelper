@@ -76,10 +76,10 @@ test("запуск CI: коммит, путь, успех", () => {
     status: "completed",
     conclusion: "success",
     created_at: "2026-11-21T10:00:00Z",
-    head_repository: { full_name: "iimperium-dev/ClodHelper" },
+    head_repository: { full_name: "yukko054/ClodHelper" },
     ...o,
   });
-  const ctx = { tag: "v0.9.0", sha: "abc", repo: "iimperium-dev/ClodHelper" };
+  const ctx = { tag: "v0.9.0", sha: "abc", repo: "yukko054/ClodHelper" };
   assert.equal(pickRun([run()], ctx).id, 1);
   assert.equal(pickRun([run({ id: 2, created_at: "2026-11-21T11:00:00Z" }), run()], ctx).id, 2);
   assert.throws(() => pickRun([run({ conclusion: "failure" })], ctx), /не успешен/);

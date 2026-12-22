@@ -17,7 +17,7 @@ if (!/^v\d+\.\d+\.\d+$/.test(tag || "") || !whatsNew) {
   process.exit(1);
 }
 const version = tag.slice(1);
-const REPO = "iimperium-dev/ClodHelper";
+const REPO = "yukko054/ClodHelper";
 const raw = `https://raw.githubusercontent.com/${REPO}/main/.github/assets`;
 const dl = (file) => `https://github.com/${REPO}/releases/download/${tag}/${file}`;
 const exe = dl(`Clod.Helper_${version}_x64-setup.exe`);

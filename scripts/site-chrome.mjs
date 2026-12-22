@@ -8,8 +8,8 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DOCS = fileURLToPath(new URL("../docs/", import.meta.url));
-const RELEASES = "https://github.com/iimperium-dev/ClodHelper/releases/latest";
-const REPO = "https://github.com/iimperium-dev/ClodHelper";
+const RELEASES = "https://github.com/yukko054/ClodHelper/releases/latest";
+const REPO = "https://github.com/yukko054/ClodHelper";
 
 const NAV = [
   { id: "helper", href: "helper/", label: "Clod Helper" },

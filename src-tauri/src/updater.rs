@@ -37,10 +37,10 @@ const REPO: &str = "yukko054/ClodHelper";
 /// Несколько - на время смены ключа: новый добавить сюда заранее, выпустить
 /// версию, и только потом подписывать новым.
 const UPDATE_KEYS: &[&str] = &[
-    // Основной.
-    "dkN/Vz8GRDntm9Ra94VI+slYMi3kgsIv2rbZoB8hjow=",
-    // Резервный, закрытая часть офлайн у владельца.
-    "KfvP06ngR5AN35ratGxb2HRcXyJFTlCsNi0o1w7ae0k=",
+    // Relab VPN: ключи подписи манифеста обновлений (владелец yukko054).
+    "S/0pC0J1SOv9tWifk0VG/foHq5oidozrR2Gn96c69kg=",
+    // Резервный ключ (закрытая часть хранится офлайн).
+    "yqV3bAbj6SEPeQjQvy01lnUCdSFPRjuAX6S74jdIzaE=",
 ];
 
 const MANIFEST: &str = "latest.json";
