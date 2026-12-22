@@ -112,11 +112,14 @@ export function ZapretCard() {
   const installHint = isMac
     ? "Скачается ZapretMac с GitHub (Flowseal). Первый запуск попросит пароль администратора. Выключите VPN-туннели (Happ и др.) — с ними обход не работает."
     : "Скачается zapret-discord-youtube с GitHub (Flowseal). Запуск попросит права администратора.";
-  const hint = isMac
+  const hintBase = isMac
     ? st?.install_needed
       ? "Первый запуск установит ZapretMac и попросит пароль администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает."
       : "Запуск попросит пароль администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает."
     : "Запуск попросит права администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает.";
+  const hint = st?.running
+    ? `${hintBase} Смена стратегии применится после «Выключить» и «Включить».`
+    : hintBase;
 
   return (
     <motion.section variants={fadeInUp} className="surface-card mt-3 overflow-hidden">

@@ -26,7 +26,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// Репозитории Flowseal, откуда Clod Helper сам качает движок обхода.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const WIN_REPO: &str = "Flowseal/zapret-discord-youtube";
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const WIN_ASSET_HINT: &str = "zapret-discord-youtube";
 const MAC_REPO: &str = "Flowseal/zapret-mac-discord-youtube";
 const MAC_ASSET_HINT: &str = "universal";
@@ -34,8 +36,11 @@ const MAC_ASSET_HINT: &str = "universal";
 /// Стратегия Windows по умолчанию, если человек не выбирал.
 #[cfg(any(target_os = "windows", test))]
 const DEFAULT_STRATEGY: &str = "general.bat";
-/// Стратегия macOS по умолчанию (id из strategies.tsv).
-const MAC_DEFAULT_ID: &str = "general-simple-fake";
+/// Стратегия macOS по умолчанию (id из strategies.tsv). general-alt11 проверена
+/// на живом ТСПУ: открыла и YouTube, и Discord (general-simple-fake на ней не
+/// тянет TLS YouTube). Если её нет в strategies.tsv - берём fallback.
+const MAC_DEFAULT_ID: &str = "general-alt11";
+const MAC_FALLBACK_ID: &str = "general-simple-fake";
 /// Метки блока адресов прокси в `lists/ipset-exclude-user.txt`.
 const EXCLUDE_BEGIN: &str = "# Clod Helper: прокси — не обходить (начало)";
 const EXCLUDE_END: &str = "# Clod Helper: прокси — не обходить (конец)";
@@ -200,8 +205,8 @@ pub fn parse_mac_strategies(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Выбор стратегии macOS: сохранённая может быть именем для человека или id;
-/// иначе general (SIMPLE FAKE) (id general-simple-fake), иначе первая.
+/// Выбор стратегии macOS: сохранённая (имя для человека или id), иначе
+/// general-alt11, иначе general-simple-fake, иначе первая.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn mac_choose(pairs: &[(String, String)], saved: Option<&str>) -> Option<(String, String)> {
     if let Some(saved) = saved.map(str::trim).filter(|s| !s.is_empty()) {
@@ -212,8 +217,10 @@ pub fn mac_choose(pairs: &[(String, String)], saved: Option<&str>) -> Option<(St
             return Some(hit.clone());
         }
     }
-    if let Some(def) = pairs.iter().find(|(id, _)| id.eq_ignore_ascii_case(MAC_DEFAULT_ID)) {
-        return Some(def.clone());
+    for def in [MAC_DEFAULT_ID, MAC_FALLBACK_ID] {
+        if let Some(hit) = pairs.iter().find(|(id, _)| id.eq_ignore_ascii_case(def)) {
+            return Some(hit.clone());
+        }
     }
     pairs.first().cloned()
 }
@@ -1157,10 +1164,16 @@ mod tests {
         // Сохранён id - находим по id.
         let by_id = mac_choose(&pairs, Some("general-alt2")).unwrap();
         assert_eq!(by_id.0, "general-alt2");
-        // Неизвестная или пустая - стратегия по умолчанию general-simple-fake.
+        // Нет general-alt11 - неизвестное сохранённое даёт fallback simple-fake.
         assert_eq!(mac_choose(&pairs, Some("нет такой")).unwrap().0, "general-simple-fake");
         assert_eq!(mac_choose(&pairs, None).unwrap().0, "general-simple-fake");
-        // Без стратегии по умолчанию - первая.
+        // С general-alt11 в списке и пустым/неизвестным сохранённым - она (проверена на ТСПУ).
+        let with_alt11 = parse_mac_strategies(
+            "general\tgeneral\ngeneral-alt11\tgeneral (ALT11)\ngeneral-simple-fake\tgeneral (SIMPLE FAKE)\n",
+        );
+        assert_eq!(mac_choose(&with_alt11, None).unwrap(), ("general-alt11".into(), "general (ALT11)".into()));
+        assert_eq!(mac_choose(&with_alt11, Some("нет такой")).unwrap().0, "general-alt11");
+        // Без обеих - первая.
         let only = parse_mac_strategies("general\tgeneral\ngeneral-alt\tgeneral (ALT)\n");
         assert_eq!(mac_choose(&only, None).unwrap().0, "general");
         assert_eq!(mac_choose(&[], None), None);
