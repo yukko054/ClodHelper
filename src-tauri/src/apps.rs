@@ -1264,8 +1264,8 @@ pub fn add_store(
 /// «я не робот», сбор ошибок и статистики уходили напрямую, с настоящим IP и
 /// DNS провайдера. Редакторы (VS Code) - только AI-сайты (умный общий вход).
 pub fn full_proxy_of(p: &AppProfile) -> bool {
-    p.full_proxy
-        .unwrap_or(p.kind == LaunchKind::Custom || crate::store_apps::is_store_row(p) || service_group_of(p).is_some())
+    // Relab VPN: по умолчанию весь трафик приложения идёт через мост.
+    p.full_proxy.unwrap_or(true)
 }
 
 /// Группа сервиса, чей прокси - прокси приложения целиком (назначение в
@@ -3160,7 +3160,7 @@ mod search_tests {
         let codex = presets.iter().find(|p| p.id == "codex").unwrap();
         let vscode = presets.iter().find(|p| p.id == "vscode").unwrap();
         assert!(full_proxy_of(codex), "Codex - весь трафик через прокси");
-        assert!(!full_proxy_of(vscode), "редактор - только AI-сайты");
+        assert!(full_proxy_of(vscode), "Relab VPN: по умолчанию весь трафик через мост");
         let mut off = codex.clone();
         off.full_proxy = Some(false);
         assert!(!full_proxy_of(&off), "выбор пользователя главнее");
@@ -3181,7 +3181,7 @@ mod search_tests {
         let ag = presets.iter().find(|p| p.id == "antigravity").unwrap();
         // Как VS Code: не «весь трафик», своей группы полного прокси нет -
         // через прокси идут только адреса сервиса из tasks::SERVICE_GROUPS.
-        assert!(!full_proxy_of(ag), "Antigravity - только нужные адреса через прокси");
+        assert!(full_proxy_of(ag), "Relab VPN: по умолчанию весь трафик через мост");
         assert_eq!(service_group_of(ag), None);
         // Назначение прокси для Antigravity отдельно от Gemini: своя группа.
         let group = crate::tasks::SERVICE_GROUPS.iter().find(|(k, _)| *k == "antigravity");
@@ -3197,8 +3197,8 @@ mod search_tests {
             let p = presets.iter().find(|p| p.id == id).expect("пресет есть в списке");
             assert!(p.builtin && !p.enabled && !p.hidden);
             assert_eq!(p.kind, LaunchKind::ExeFlag, "запуск с флагом прокси, как у VS Code");
-            // Редактор - только адреса сервиса через прокси, своей группы полного прокси нет.
-            assert!(!full_proxy_of(p));
+            // Relab VPN: по умолчанию весь трафик через мост, своей группы сервиса нет.
+            assert!(full_proxy_of(p));
             assert_eq!(service_group_of(p), None);
             assert!(p.process_names.iter().any(|n| n.starts_with("node")), "агент в терминале - node");
             assert!(only_when_found(p));

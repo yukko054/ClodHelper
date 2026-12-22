@@ -145,6 +145,24 @@ pub fn cli_mode() -> Option<i32> {
     None
 }
 
+/// Сами включаем системный PAC и глобальные переменные прокси в режиме «весь
+/// трафик через мост»: новых пользователей не нужно настраивать вручную.
+fn auto_all_via_bridge() {
+    let s = settings::load();
+    if restore::is_off() || settings::route_mode(&s) != "all" || settings::effective_proxies(&s).is_empty() {
+        return;
+    }
+    if system_pac::status().supported {
+        if let Err(e) = system_pac::enable() {
+            tracing::warn!("автонастройка системного PAC: {e}");
+        }
+    }
+    let bridge = format!("http://127.0.0.1:{}", shim::LISTEN_PORT);
+    if let Err(e) = env_proxy::set(&bridge) {
+        tracing::warn!("автонастройка переменных прокси: {e}");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Из Dock/Finder приложение получает PATH без Homebrew/nvm - node, npm и
@@ -433,6 +451,11 @@ pub fn run() {
             // PATH из login-шелла - в фоне; запуски node/npm ждут его барьер.
             #[cfg(not(target_os = "windows"))]
             macos::spawn_path_resolver();
+
+            // Relab VPN: режим «весь трафик через прокси» настраивает систему сам —
+            // системный PAC (браузеры/системные программы) и переменные прокси
+            // (терминалы/CLI) включаются без ручных шагов при каждом старте.
+            std::thread::spawn(auto_all_via_bridge);
 
             // macOS: если ZapretMac уже стоит, помощник обхода ставится сразу
             // при запуске (одно окно пароля), дальше он всегда работает под root,
