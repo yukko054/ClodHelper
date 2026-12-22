@@ -215,6 +215,27 @@ pub fn sh_single_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
+/// macOS: имя туннеля, если маршрут по умолчанию идёт в VPN (utun/ppp/ipsec)
+/// или без шлюза. run.sh ZapretMac ищет по маршруту физический шлюз для pf
+/// route-to и падает, когда интернет завёрнут в туннель (Happ, WireGuard и т.п.).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn mac_vpn_tunnel(route_text: &str) -> Option<String> {
+    let mut iface: Option<String> = None;
+    let mut gateway = false;
+    for line in route_text.lines() {
+        let t = line.trim();
+        if let Some(v) = t.strip_prefix("interface:") {
+            iface = Some(v.trim().to_string());
+        } else if t.starts_with("gateway:") {
+            gateway = true;
+        }
+    }
+    let iface = iface?;
+    let low = iface.to_ascii_lowercase();
+    let tun = low.starts_with("utun") || low.starts_with("ppp") || low.starts_with("ipsec");
+    (tun || !gateway).then_some(iface)
+}
+
 // ─── Процесс обхода ─────────────────────────────────────────────
 
 /// Имя процесса Windows-winws (zapret2) или прежнего zapret.
@@ -778,10 +799,25 @@ fn mac_prepare_user_data(data: &Path, payload: &Path, strategy_id: &str) -> Resu
     Ok(())
 }
 
+/// Маршрут по умолчанию macOS (вывод `route -n get default`).
+#[cfg(target_os = "macos")]
+fn mac_default_route() -> String {
+    std::process::Command::new("/sbin/route")
+        .args(["-n", "get", "default"])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+        .unwrap_or_default()
+}
+
 #[cfg(target_os = "macos")]
 fn start_mac() -> Result<ZapretStatus, String> {
     if running() {
         return Ok(status());
+    }
+    if let Some(iface) = mac_vpn_tunnel(&mac_default_route()) {
+        return Err(format!(
+            "Включён VPN (туннель {iface}). ZapretMac работает только с прямым подключением: выключите VPN и повторите."
+        ));
     }
     let s = crate::settings::load();
     let installed = mac_installed_payload();
@@ -982,6 +1018,19 @@ mod tests {
         assert_eq!(sh_single_quote("/a b/run.sh"), "'/a b/run.sh'");
         assert_eq!(sh_single_quote("/it's/x"), "'/it'\\''s/x'");
         assert_eq!(apple_escape("a\"b\\c"), "a\\\"b\\\\c");
+    }
+
+    #[test]
+    fn mac_vpn_tunnel_is_recognized() {
+        let physical = "   route to: default\n  interface: en0\n      gateway: 192.168.1.1\n";
+        assert_eq!(mac_vpn_tunnel(physical), None);
+        let tunnel = "  interface: utun11\n      gateway: 198.18.0.1\n";
+        assert_eq!(mac_vpn_tunnel(tunnel).as_deref(), Some("utun11"));
+        let pp = "  interface: ppp0\n";
+        assert_eq!(mac_vpn_tunnel(pp).as_deref(), Some("ppp0"));
+        let no_gw = "  interface: en0\n";
+        assert_eq!(mac_vpn_tunnel(no_gw).as_deref(), Some("en0"));
+        assert_eq!(mac_vpn_tunnel(""), None);
     }
 
     #[test]
