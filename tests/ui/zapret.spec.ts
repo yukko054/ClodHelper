@@ -17,62 +17,68 @@ async function goTools(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Инструменты" })).toBeVisible({ timeout: 15_000 });
 }
 
-test("Windows: выбор папки, стратегия, включение и выключение", async ({ page }) => {
+test("Windows: одна кнопка ставит zapret, затем стратегия и выключение", async ({ page }) => {
   const errors = await open(page, "still&platform=win");
   await goTools(page);
 
   const card = page.locator("section", { hasText: "Обход блокировок" });
-  await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Выбрать папку" }).click();
-
-  // После выбора папки видны стратегия и кнопка включения.
-  await expect(card.getByText("zapret-discord-youtube", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Установить и включить" })).toBeVisible();
+  // Установка и запуск одним нажатием: появляются папка, стратегия и статус.
+  await card.getByRole("button", { name: "Установить и включить" }).click();
+  await expect(card.getByText("Работает")).toBeVisible();
+  await expect(card.getByText("zapret-discord-youtube-2.0.0", { exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: /general\.bat/ })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Включить" })).toBeVisible();
 
   // Стратегия меняется через список.
   await card.getByRole("button", { name: /general\.bat/ }).click();
   await card.getByRole("option", { name: "general (ALT).bat" }).click();
   await expect(card.getByRole("button", { name: /general \(ALT\)\.bat/ })).toBeVisible();
 
-  // Запуск: статус «Работает», кнопка становится «Выключить».
-  await card.getByRole("button", { name: "Включить" }).click();
-  await expect(card.getByText("Работает")).toBeVisible();
+  // Выключение и повторное включение - уже установленного.
   await card.getByRole("button", { name: "Выключить" }).click();
   await expect(card.getByRole("button", { name: "Включить" })).toBeVisible();
   await expect(card.getByText("Работает")).toHaveCount(0);
+  await card.getByRole("button", { name: "Включить" }).click();
+  await expect(card.getByText("Работает")).toBeVisible();
   await page.screenshot({ path: "test-results/zapret-tools.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("Windows: неподходящая папка показана текстом", async ({ page }) => {
-  const errors = await open(page, "still&platform=win&zapretbad");
+test("Windows: отказ прав показан текстом ошибки", async ({ page }) => {
+  const errors = await open(page, "still&platform=win&zapretfail");
   await goTools(page);
   const card = page.locator("section", { hasText: "Обход блокировок" });
-  await card.getByRole("button", { name: "Выбрать папку" }).click();
-  await expect(card.getByText(/В папке нет bin\\winws2\.exe/)).toBeVisible();
+  await card.getByRole("button", { name: "Установить и включить" }).click();
+  await expect(card.getByText("Запрос прав администратора отклонён.")).toBeVisible();
+  await expect(card.getByText("Работает")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("macOS: ZapretMac не найден - ссылка на скачивание и проверка снова", async ({ page }) => {
+test("macOS: одна кнопка ставит ZapretMac и включает обход", async ({ page }) => {
   const errors = await open(page, "still");
   await goTools(page);
   const card = page.locator("section", { hasText: "Обход блокировок" });
-  await expect(card).toBeVisible();
-  await expect(card.getByText(/ZapretMac не найден/)).toBeVisible();
-  await expect(card.getByRole("button", { name: "Скачать ZapretMac" })).toBeVisible();
-  await card.getByRole("button", { name: "Проверить снова" }).click();
-  await expect(card.getByRole("button", { name: "Скачать ZapretMac" })).toBeVisible();
+  await expect(card.getByText(/Clod Helper сам скачает его с GitHub/)).toBeVisible();
+  await expect(card.getByRole("button", { name: "Установить и включить" })).toBeVisible();
+
+  await card.getByRole("button", { name: "Установить и включить" }).click();
+  await expect(card.getByText("Работает")).toBeVisible();
+  await expect(card.getByRole("button", { name: "general (SIMPLE FAKE)" })).toBeVisible();
+  // Папки на macOS нет - только стратегия и кнопки.
+  await expect(card.getByText("Папка")).toHaveCount(0);
+
+  await card.getByRole("button", { name: "Выключить" }).click();
+  await expect(card.getByRole("button", { name: "Включить" })).toBeVisible();
+  await expect(card.getByText("Работает")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/zapret-mac.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("macOS: ZapretMac найден - стратегия, включение и выключение", async ({ page }) => {
+test("macOS: установленный ZapretMac - выбор стратегии и переключение", async ({ page }) => {
   const errors = await open(page, "still&zapretmac");
   await goTools(page);
   const card = page.locator("section", { hasText: "Обход блокировок" });
   await expect(card.getByRole("button", { name: "general (SIMPLE FAKE)" })).toBeVisible();
-  // Папки на macOS нет - только стратегия и кнопки.
-  await expect(card.getByText("Папка")).toHaveCount(0);
   await expect(card.getByText(/Первый запуск установит ZapretMac/)).toBeVisible();
 
   await card.getByRole("button", { name: "general (SIMPLE FAKE)" }).click();
@@ -83,8 +89,6 @@ test("macOS: ZapretMac найден - стратегия, включение и 
   await expect(card.getByText("Работает")).toBeVisible();
   await card.getByRole("button", { name: "Выключить" }).click();
   await expect(card.getByRole("button", { name: "Включить" })).toBeVisible();
-  await expect(card.getByText("Работает")).toHaveCount(0);
-  await page.screenshot({ path: "test-results/zapret-mac.png", fullPage: true });
   expect(errors).toEqual([]);
 });
 

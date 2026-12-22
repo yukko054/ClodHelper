@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, ExternalLink, FolderOpen, Globe2, Loader2, RefreshCw } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Globe2, Loader2 } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "../lib/cn";
 import { fadeInUp } from "../lib/motion";
@@ -107,8 +107,11 @@ export function ZapretCard() {
   const missing =
     st?.problem ??
     (isMac
-      ? "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»."
-      : "Скачайте архив zapret-discord-youtube, распакуйте и укажите папку — Clod Helper запустит выбранную стратегию сам.");
+      ? "ZapretMac ещё не установлен. Clod Helper сам скачает его с GitHub и установит."
+      : "Zapret ещё не установлен. Clod Helper сам скачает архив с GitHub и установит.");
+  const installHint = isMac
+    ? "Скачается ZapretMac с GitHub (Flowseal). Первый запуск попросит пароль администратора. Выключите VPN-туннели (Happ и др.) — с ними обход не работает."
+    : "Скачается zapret-discord-youtube с GitHub (Flowseal). Запуск попросит права администратора.";
   const hint = isMac
     ? st?.install_needed
       ? "Первый запуск установит ZapretMac и попросит пароль администратора. Адреса ваших прокси из пула дописываются в исключения zapret — он их не трогает."
@@ -144,30 +147,12 @@ export function ZapretCard() {
           <>
             <p className="mt-3 text-[12.5px] leading-relaxed text-vb-silver">{missing}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {isWindows ? (
-                <>
-                  <Button variant="primary" size="sm" disabled={busy} onClick={() => void pick()}>
-                    <FolderOpen className="h-3.5 w-3.5" />
-                    Выбрать папку
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={openSite}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Скачать zapret
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="primary" size="sm" onClick={openSite}>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Скачать ZapretMac
-                  </Button>
-                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => void load()}>
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Проверить снова
-                  </Button>
-                </>
-              )}
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => void toggle()}>
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe2 className="h-3.5 w-3.5" />}
+                Установить и включить
+              </Button>
             </div>
+            <p className="mt-2.5 text-[11px] leading-snug text-vb-silver-faint">{installHint}</p>
           </>
         ) : (
           <>

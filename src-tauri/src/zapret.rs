@@ -1,3 +1,6 @@
+// На Linux раздел выключен: код живёт для Windows, macOS и тестов на любой ОС.
+#![cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))]
+
 //! Обход блокировок YouTube и Discord через zapret: Windows и macOS.
 //!
 //! Windows - Flowseal/zapret-discord-youtube: человек указывает распакованную
@@ -18,9 +21,15 @@
 //! соединения моста с прокси, даже если прокси слушает 443 или 8443.
 
 use std::net::{IpAddr, ToSocketAddrs};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+/// Репозитории Flowseal, откуда Clod Helper сам качает движок обхода.
+const WIN_REPO: &str = "Flowseal/zapret-discord-youtube";
+const WIN_ASSET_HINT: &str = "zapret-discord-youtube";
+const MAC_REPO: &str = "Flowseal/zapret-mac-discord-youtube";
+const MAC_ASSET_HINT: &str = "universal";
 
 /// Стратегия Windows по умолчанию, если человек не выбирал.
 #[cfg(any(target_os = "windows", test))]
@@ -560,6 +569,147 @@ pub fn stop() -> Result<ZapretStatus, String> {
     }
 }
 
+// ─── Установка движка из GitHub (кнопка «Установить и включить») ──
+
+/// Папка, куда Clod Helper сам ставит zapret (рядом с настройками).
+fn clod_zapret_dir() -> Result<PathBuf, String> {
+    let base = dirs::config_dir().ok_or_else(|| "Не найдена папка настроек Helper".to_string())?;
+    Ok(base.join("Clod Helper").join("zapret"))
+}
+
+/// Выбрать zip-архив выпуска GitHub: сначала с подсказкой в имени (universal,
+/// zapret-discord-youtube), иначе любой .zip.
+pub fn pick_zip_asset(release_json: &str, hint: &str) -> Result<String, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(release_json).map_err(|e| format!("GitHub ответил не JSON: {e}"))?;
+    let assets = v.get("assets").and_then(|a| a.as_array());
+    let hint = hint.to_ascii_lowercase();
+    let mut any_zip: Option<String> = None;
+    for a in assets.into_iter().flatten() {
+        let name = a.get("name").and_then(|n| n.as_str()).unwrap_or("");
+        let url = a.get("browser_download_url").and_then(|u| u.as_str()).unwrap_or("");
+        let low = name.to_ascii_lowercase();
+        if !low.ends_with(".zip") || url.is_empty() {
+            continue;
+        }
+        if low.contains(&hint) {
+            return Ok(url.to_string());
+        }
+        if any_zip.is_none() {
+            any_zip = Some(url.to_string());
+        }
+    }
+    any_zip.ok_or_else(|| "В последнем выпуске zapret на GitHub нет zip-архива.".to_string())
+}
+
+fn http_client() -> Result<reqwest::blocking::Client, String> {
+    reqwest::blocking::Client::builder()
+        .user_agent("clod-helper")
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .timeout(std::time::Duration::from_secs(180))
+        .build()
+        .map_err(|e| format!("Не удалось подготовить запрос: {e}"))
+}
+
+/// Ссылка на zip последнего выпуска репозитория на GitHub.
+fn latest_zip_url(repo: &str, hint: &str) -> Result<String, String> {
+    let url = format!("https://api.github.com/repos/{repo}/releases/latest");
+    let resp = http_client()?
+        .get(&url)
+        .send()
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("Не удалось узнать последний выпуск zapret на GitHub: {e}"))?;
+    let text = resp.text().map_err(|e| format!("Не удалось прочитать ответ GitHub: {e}"))?;
+    pick_zip_asset(&text, hint)
+}
+
+/// Скачать файл по HTTPS в dest.
+fn download_to(url: &str, dest: &Path) -> Result<(), String> {
+    let mut resp = http_client()?
+        .get(url)
+        .send()
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| format!("Не удалось скачать zapret с GitHub: {e}"))?;
+    let mut file =
+        std::fs::File::create(dest).map_err(|e| format!("Не удалось создать {}: {e}", dest.display()))?;
+    std::io::copy(&mut resp, &mut file).map_err(|e| format!("Не удалось скачать zapret: {e}"))?;
+    Ok(())
+}
+
+/// Распаковать zip в dest (папка создаётся заново).
+fn extract_zip(zip_path: &Path, dest: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| format!("Не удалось открыть архив: {e}"))?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("Архив zapret не читается: {e}"))?;
+    archive
+        .extract(dest)
+        .map_err(|e| format!("Не удалось распаковать архив zapret: {e}"))
+}
+
+/// Скачать последний выпуск и распаковать его в свежую папку Clod Helper.
+fn fetch_and_extract(repo: &str, hint: &str) -> Result<PathBuf, String> {
+    let url = latest_zip_url(repo, hint)?;
+    let dir = clod_zapret_dir()?;
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Не удалось создать {}: {e}", dir.display()))?;
+    let zip_path = dir.join("zapret.zip");
+    let result = download_to(&url, &zip_path).and_then(|()| extract_zip(&zip_path, &dir));
+    let _ = std::fs::remove_file(&zip_path);
+    if let Err(e) = result {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err(e);
+    }
+    Ok(dir)
+}
+
+/// Windows: папка со стратегиями внутри распакованного архива (в архиве
+/// одна папка выпуска zapret-discord-youtube-2.0.0 или файлы в корне).
+#[cfg(any(target_os = "windows", test))]
+pub fn find_zapret_root(dir: &Path) -> Option<PathBuf> {
+    if inspect(dir).is_ok() {
+        return Some(dir.to_path_buf());
+    }
+    let entries = std::fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() && inspect(&path).is_ok() {
+            return Some(path);
+        }
+    }
+    None
+}
+
+/// Windows: скачать zapret-discord-youtube в папку Clod Helper и запомнить её.
+#[cfg(target_os = "windows")]
+fn ensure_win() -> Result<PathBuf, String> {
+    let dir = fetch_and_extract(WIN_REPO, WIN_ASSET_HINT)?;
+    let root = find_zapret_root(&dir).ok_or_else(|| "В скачанном архиве zapret нет стратегий.".to_string())?;
+    let strategies = inspect(&root)?;
+    crate::settings::with_settings(|s| {
+        s.zapret_dir = Some(root.to_string_lossy().to_string());
+        let saved_ok = s
+            .zapret_strategy
+            .as_deref()
+            .is_some_and(|cur| strategies.iter().any(|x| x.eq_ignore_ascii_case(cur.trim())));
+        if !saved_ok {
+            s.zapret_strategy = choose_strategy(&strategies, None);
+        }
+        Ok(())
+    })?;
+    Ok(root)
+}
+
+/// macOS: скачать ZapretMac с GitHub и вернуть его Payload.
+#[cfg(target_os = "macos")]
+fn ensure_mac() -> Result<PathBuf, String> {
+    let dir = fetch_and_extract(MAC_REPO, MAC_ASSET_HINT)?;
+    let payload = dir.join("ZapretMac.app").join("Contents").join("Resources").join("Payload");
+    if !mac_payload_ok(&payload) {
+        let _ = std::fs::remove_dir_all(&dir);
+        return Err("В скачанном архиве нет ZapretMac.app. Попробуйте позже.".into());
+    }
+    Ok(payload)
+}
+
 // ─── Windows: запуск и остановка ────────────────────────────────
 
 #[cfg(target_os = "windows")]
@@ -568,18 +718,22 @@ fn start_win() -> Result<ZapretStatus, String> {
         return Ok(status());
     }
     let s = crate::settings::load();
-    let dir = s
-        .zapret_dir
-        .clone()
-        .ok_or_else(|| "Сначала укажите папку zapret-discord-youtube.".to_string())?;
-    let strategies = inspect(Path::new(&dir))?;
+    let dir = match s.zapret_dir.as_deref().map(Path::new).filter(|p| inspect(p).is_ok()) {
+        Some(p) => p.to_path_buf(),
+        None => ensure_win()?,
+    };
+    let s = crate::settings::load();
+    let strategies = inspect(&dir)?;
     let strategy = choose_strategy(&strategies, s.zapret_strategy.as_deref())
         .ok_or_else(|| "В папке нет стратегий general*.bat.".to_string())?;
     let proxies = crate::settings::effective_proxies(&s);
     if let Err(e) = apply_proxy_exclusions(Path::new(&dir), &proxies) {
         tracing::warn!("zapret: исключения прокси не записались: {e}");
     }
-    let request = crate::elevate::Request::ZapretRun { dir: dir.clone(), strategy };
+    let request = crate::elevate::Request::ZapretRun {
+        dir: dir.to_string_lossy().to_string(),
+        strategy,
+    };
     let outcome = crate::elevate::run("zapret", &request)?;
     if outcome.cancelled {
         return Err("Запрос прав администратора отклонён.".into());
@@ -626,7 +780,7 @@ fn stop_win() -> Result<ZapretStatus, String> {
 
 /// Папка данных ZapretMac у пользователя (списки, выбранная стратегия).
 #[cfg(target_os = "macos")]
-fn mac_data_dir() -> Option<std::path::PathBuf> {
+fn mac_data_dir() -> Option<PathBuf> {
     Some(dirs::home_dir()?.join("Library").join("Application Support").join("ZapretMac"))
 }
 
@@ -648,12 +802,16 @@ fn mac_installed_payload() -> Option<std::path::PathBuf> {
     mac_payload_ok(&dir).then_some(dir)
 }
 
-/// Приложение ZapretMac в «Программах» (общее или пользователя).
+/// Приложение ZapretMac в «Программах» (общее, пользователя или скачанное
+/// самой программой в папку Clod Helper).
 #[cfg(target_os = "macos")]
-fn mac_app_payload() -> Option<std::path::PathBuf> {
-    let mut apps = vec![std::path::PathBuf::from("/Applications/ZapretMac.app")];
+fn mac_app_payload() -> Option<PathBuf> {
+    let mut apps = vec![PathBuf::from("/Applications/ZapretMac.app")];
     if let Some(home) = dirs::home_dir() {
         apps.push(home.join("Applications").join("ZapretMac.app"));
+    }
+    if let Ok(dir) = clod_zapret_dir() {
+        apps.push(dir.join("ZapretMac.app"));
     }
     apps.into_iter()
         .map(|app| app.join("Contents").join("Resources").join("Payload"))
@@ -821,14 +979,10 @@ fn start_mac() -> Result<ZapretStatus, String> {
     }
     let s = crate::settings::load();
     let installed = mac_installed_payload();
-    let app_payload = mac_app_payload();
-    let payload = installed
-        .clone()
-        .or_else(|| app_payload.clone())
-        .ok_or_else(|| {
-            "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»."
-                .to_string()
-        })?;
+    let payload = match installed.clone().or_else(mac_app_payload) {
+        Some(p) => p,
+        None => ensure_mac()?,
+    };
     let pairs = parse_mac_strategies(&std::fs::read_to_string(payload.join("strategies.tsv")).unwrap_or_default());
     let (id, name) = mac_choose(&pairs, s.zapret_strategy.as_deref())
         .ok_or_else(|| "В ZapretMac нет списка стратегий (strategies.tsv). Переустановите приложение.".to_string())?;
@@ -845,7 +999,6 @@ fn start_mac() -> Result<ZapretStatus, String> {
             mac_run_privileged(&script, "Clod Helper запускает обход блокировок.")?;
         }
         None => {
-            let payload = app_payload.ok_or_else(|| "Не найдено приложение ZapretMac.".to_string())?;
             let install = payload.join("install.sh");
             let shell = format!(
                 "/bin/sh {} {} {}",
@@ -1018,6 +1171,66 @@ mod tests {
         assert_eq!(sh_single_quote("/a b/run.sh"), "'/a b/run.sh'");
         assert_eq!(sh_single_quote("/it's/x"), "'/it'\\''s/x'");
         assert_eq!(apple_escape("a\"b\\c"), "a\\\"b\\\\c");
+    }
+
+    #[test]
+    fn zip_asset_picks_universal_and_falls_back() {
+        let json = r#"{"assets":[{"name":"zapret-discord-youtube-2.0.0.rar","browser_download_url":"https://x/a.rar"},{"name":"zapret-discord-youtube-2.0.0.zip","browser_download_url":"https://x/a.zip"},{"name":"ZapretMac-macOS-universal.zip","browser_download_url":"https://x/m.zip"}]}"#;
+        assert_eq!(pick_zip_asset(json, "universal").unwrap(), "https://x/m.zip");
+        assert_eq!(pick_zip_asset(json, "zapret-discord-youtube").unwrap(), "https://x/a.zip");
+        assert_eq!(pick_zip_asset(json, "нет-такого").unwrap(), "https://x/a.zip");
+        assert!(pick_zip_asset(r#"{"assets":[]}"#, "universal").is_err());
+        assert!(pick_zip_asset("не json", "universal").is_err());
+    }
+
+    #[test]
+    fn zip_extracts_and_windows_root_is_found() {
+        let dir = temp_dir("zip");
+        let zip_path = dir.join("a.zip");
+        {
+            let f = fs::File::create(&zip_path).unwrap();
+            let mut w = zip::ZipWriter::new(f);
+            let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            w.add_directory("zapret-discord-youtube-2.0.0/bin/", opts).unwrap();
+            w.start_file("zapret-discord-youtube-2.0.0/bin/winws2.exe", opts).unwrap();
+            std::io::Write::write_all(&mut w, b"x").unwrap();
+            w.start_file("zapret-discord-youtube-2.0.0/general.bat", opts).unwrap();
+            std::io::Write::write_all(&mut w, b"@echo off").unwrap();
+            w.finish().unwrap();
+        }
+        let out = dir.join("out");
+        extract_zip(&zip_path, &out).unwrap();
+        let root = find_zapret_root(&out).unwrap();
+        assert!(root.ends_with("zapret-discord-youtube-2.0.0"));
+        assert_eq!(inspect(&root).unwrap(), vec!["general.bat"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[ignore = "ходит в сеть: проверка скачивания движков с GitHub"]
+    fn live_github_downloads_install() {
+        // macOS: архив ZapretMac даёт рабочий Payload.
+        let url = latest_zip_url(MAC_REPO, MAC_ASSET_HINT).expect("ссылка macOS");
+        assert!(url.ends_with(".zip"), "{url}");
+        let dir = temp_dir("live-mac");
+        let zip_path = dir.join("mac.zip");
+        download_to(&url, &zip_path).expect("скачать ZapretMac");
+        extract_zip(&zip_path, &dir).expect("распаковать ZapretMac");
+        let payload = dir.join("ZapretMac.app").join("Contents").join("Resources").join("Payload");
+        assert!(payload.join("strategies.tsv").is_file());
+        assert!(payload.join("bin").join("utunws").is_file());
+        let _ = fs::remove_dir_all(&dir);
+
+        // Windows: архив zapret-discord-youtube даёт папку со стратегиями general*.bat.
+        let url = latest_zip_url(WIN_REPO, WIN_ASSET_HINT).expect("ссылка Windows");
+        assert!(url.ends_with(".zip"), "{url}");
+        let dir = temp_dir("live-win");
+        let zip_path = dir.join("win.zip");
+        download_to(&url, &zip_path).expect("скачать zapret");
+        extract_zip(&zip_path, &dir).expect("распаковать zapret");
+        let root = find_zapret_root(&dir).expect("папка выпуска");
+        assert!(inspect(&root).unwrap().iter().any(|s| s == "general.bat"));
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

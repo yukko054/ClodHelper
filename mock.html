@@ -1056,7 +1056,7 @@
     window.__emit("shop:link", null);
   };
   const shopHost = params.get("deeplink") === "update" ? "185.68.187.138:8000" : "45.142.7.19:8000";
-  let zapret = params.has("zapretmac") ? { supported: true, dir: null, available: true, install_needed: true, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null } : { supported: true, dir: null, available: false, install_needed: false, strategies: [], strategy: null, running: false, problem: win ? null : "ZapretMac не найден. Скачайте ZapretMac-macOS-universal.zip, распакуйте и перетащите ZapretMac в «Программы»." };
+  let zapret = params.has("zapretmac") ? { supported: true, dir: null, available: true, install_needed: true, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null } : { supported: true, dir: null, available: false, install_needed: false, strategies: [], strategy: null, running: false, problem: null };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
     transformCallback: (cb) => {
@@ -2027,7 +2027,7 @@
         return structuredClone(zapret);
       }
       if (cmd === "zapret_set_strategy") { zapret.strategy = args.name; return structuredClone(zapret); }
-      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; zapret.running = true; zapret.install_needed = false; return structuredClone(zapret); }
+      if (cmd === "zapret_start") { if (params.has("zapretfail")) throw "Запрос прав администратора отклонён."; if (!zapret.available) zapret = win ? { supported: true, dir: "C:\\Users\\u\\AppData\\Roaming\\Clod Helper\\zapret\\zapret-discord-youtube-2.0.0", available: true, install_needed: false, strategies: ["general.bat", "general (ALT).bat"], strategy: "general.bat", running: false, problem: null } : { supported: true, dir: null, available: true, install_needed: false, strategies: ["general (SIMPLE FAKE)", "general (ALT)"], strategy: "general (SIMPLE FAKE)", running: false, problem: null }; zapret.running = true; zapret.install_needed = false; return structuredClone(zapret); }
       if (cmd === "zapret_stop") { zapret.running = false; return structuredClone(zapret); }
       if (cmd in R) return structuredClone(R[cmd]);
       if (cmd in SITES) return structuredClone(SITES[cmd]);
