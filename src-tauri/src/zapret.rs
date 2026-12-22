@@ -518,7 +518,18 @@ fn raw_status_of(s: &crate::settings::Settings) -> ZapretStatus {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let _ = s;
-        build_status(false, None, None, false)
+        ZapretStatus {
+            supported: false,
+            dir: None,
+            available: false,
+            strategies: Vec::new(),
+            strategy: None,
+            running: false,
+            problem: None,
+            install_needed: false,
+            testing: false,
+            test_progress: None,
+        }
     }
 }
 
