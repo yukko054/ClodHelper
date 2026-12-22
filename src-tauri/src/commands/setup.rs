@@ -135,10 +135,10 @@ pub(crate) fn resolve_resource(app: &AppHandle, name: &str) -> Result<std::path:
 #[tauri::command]
 pub fn ui_log(level: String, message: String) {
     #[cfg(target_os = "macos")]
-    let dir = dirs::home_dir().map(|h| h.join("Library/Logs/ClodHelper"));
+    let dir = dirs::home_dir().map(|h| h.join("Library/Logs/RelabVPN"));
     // Windows: %LOCALAPPDATA%\ClodHelper, Linux: ~/.local/share/ClodHelper.
     #[cfg(not(target_os = "macos"))]
-    let dir = dirs::data_local_dir().map(|d| d.join("ClodHelper"));
+    let dir = dirs::data_local_dir().map(|d| d.join("RelabVPN"));
     let Some(dir) = dir else { return };
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join("ui.log");

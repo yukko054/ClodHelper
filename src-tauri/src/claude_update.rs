@@ -481,7 +481,7 @@ mod mac {
     static WAIT_GEN: AtomicU64 = AtomicU64::new(0);
 
     fn work_dir() -> Result<PathBuf, String> {
-        Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("ru.iimperium.clodhelper").join("claude-update"))
+        Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("family.relab.vpn").join("claude-update"))
     }
 
     pub async fn prepare(progress: ProgressFn) -> Result<PrepareResult, String> {

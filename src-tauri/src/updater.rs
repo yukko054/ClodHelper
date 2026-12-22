@@ -700,7 +700,7 @@ async fn download_file(
 
 /// Кэш обновлений: …/ru.iimperium.clodhelper/update.
 fn cache_root() -> Result<PathBuf, String> {
-    Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("ru.iimperium.clodhelper").join("update"))
+    Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("family.relab.vpn").join("update"))
 }
 
 /// Случайные 128 бит в hex: каждый RandomState берёт новые ключи у ОС.
@@ -1081,9 +1081,9 @@ fn platform_install(run: &Path, dmg: &Path, info: &UpdateInfo, silent: bool, how
 
     // Замена после выхода: старую - в резервную копию (одну последнюю),
     // новую - на место.
-    let backup_dir = dirs::data_dir().ok_or("Нет папки данных")?.join("ClodHelper-backup");
+    let backup_dir = dirs::data_dir().ok_or("Нет папки данных")?.join("RelabVPN-backup");
     let _ = std::fs::create_dir_all(&backup_dir);
-    let log = dirs::home_dir().ok_or("Нет домашней папки")?.join("Library/Logs/ClodHelper/update-swap.log");
+    let log = dirs::home_dir().ok_or("Нет домашней папки")?.join("Library/Logs/RelabVPN/update-swap.log");
     let q = |p: &Path| crate::macos::sh_quote(&p.to_string_lossy());
     let backup_app = backup_dir.join(format!("Clod Helper ({}).app", env!("CARGO_PKG_VERSION")));
     let script = SwapScript {

@@ -132,7 +132,7 @@ pub fn chime() {
 
 #[cfg(not(target_os = "windows"))]
 pub fn chime() {
-    let Some(dir) = dirs::cache_dir().map(|d| d.join("ru.iimperium.clodhelper")) else { return };
+    let Some(dir) = dirs::cache_dir().map(|d| d.join("family.relab.vpn")) else { return };
     let path = dir.join("chime.wav");
     if !path.exists() {
         let _ = std::fs::create_dir_all(&dir);

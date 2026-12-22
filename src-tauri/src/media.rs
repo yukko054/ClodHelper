@@ -37,7 +37,7 @@ pub fn kind_of(key: &str) -> Option<&'static str> {
 }
 
 fn dir() -> Result<PathBuf, String> {
-    Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("ru.iimperium.clodhelper").join("media"))
+    Ok(dirs::cache_dir().ok_or("Нет папки кэша")?.join("family.relab.vpn").join("media"))
 }
 
 fn sha256_hex(data: &[u8]) -> String {

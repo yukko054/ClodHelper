@@ -9,7 +9,7 @@
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>ru.iimperium.clodhelper.autostart</string>
+	<string>family.relab.vpn.autostart</string>
 	<key>BundleProgram</key>
 	<string>Contents/MacOS/clod-helper</string>
 	<key>ProgramArguments</key>

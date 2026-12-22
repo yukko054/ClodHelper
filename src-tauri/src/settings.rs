@@ -1,4 +1,5 @@
-//! Персистентные настройки Clod Helper в `%APPDATA%\Clod Helper\settings.json`.
+//! Персистентные настройки Relab VPN в `%APPDATA%\Relab VPN\settings.json`.
+//! Старые настройки из папки Clod Helper переносятся один раз при первом чтении.
 //!
 //! Зачем: после установки шим запоминает прокси в .vbs (в Startup-папке), но
 //! сам Dashboard должен знать его чтобы показывать в UI и предлагать смену.
@@ -45,6 +46,7 @@ where
         .lock()
         .map_err(|_| "settings lock poisoned".to_string())?;
     let path = settings_path()?;
+    migrate_legacy(&path);
     // Что сейчас в файле - как значение JSON: порядок ключей (HashMap) и
     // отступы не важны. Нет файла или он битый - None, тогда пишем всегда.
     let before = fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
@@ -69,7 +71,9 @@ fn unchanged(before: Option<&serde_json::Value>, s: &Settings) -> bool {
 }
 
 const SETTINGS_FILE: &str = "settings.json";
-const APP_DIR: &str = "Clod Helper";
+const APP_DIR: &str = "Relab VPN";
+/// Старая папка настроек Clod Helper: оттуда один раз переносим настройки и zapret.
+const LEGACY_APP_DIR: &str = "Clod Helper";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Settings {
@@ -682,10 +686,55 @@ pub struct UpsertItem {
     pub meta: Option<ShopMeta>,
 }
 
+/// Папка данных программы (настройки, скачанный zapret).
+pub fn app_dir() -> Result<PathBuf, String> {
+    let base = dirs::config_dir().ok_or_else(|| "Не нашёл папку %APPDATA%".to_string())?;
+    Ok(base.join(APP_DIR))
+}
+
 fn settings_path() -> Result<PathBuf, String> {
-    let base = dirs::config_dir()
-        .ok_or_else(|| "Не нашёл папку %APPDATA%".to_string())?;
-    Ok(base.join(APP_DIR).join(SETTINGS_FILE))
+    Ok(app_dir()?.join(SETTINGS_FILE))
+}
+
+/// Перенести старые настройки и папку zapret из Clod Helper в Relab VPN.
+/// Тихо пропускаем любые ошибки: если перенести не вышло, просто начнём с
+/// настроек по умолчанию, старую папку не удаляем.
+fn migrate_legacy(new_path: &std::path::Path) {
+    if new_path.exists() {
+        return;
+    }
+    let Ok(base) = dirs::config_dir().ok_or(()) else { return };
+    let old_dir = base.join(LEGACY_APP_DIR);
+    if !old_dir.is_dir() {
+        return;
+    }
+    let _ = fs::create_dir_all(new_path.parent().unwrap_or(&old_dir));
+    let old_settings = old_dir.join(SETTINGS_FILE);
+    if old_settings.is_file() {
+        let _ = fs::copy(&old_settings, new_path);
+    }
+    if let Some(parent) = new_path.parent() {
+        let old_zapret = old_dir.join("zapret");
+        let new_zapret = parent.join("zapret");
+        if old_zapret.is_dir() && !new_zapret.exists() {
+            let _ = copy_dir(&old_zapret, &new_zapret);
+        }
+    }
+}
+
+fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir(&from, &to)?;
+        } else if from.is_file() {
+            fs::copy(&from, &to)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn load() -> Settings {
@@ -696,6 +745,7 @@ pub fn load() -> Settings {
 /// (первый запуск); файл есть, но не читается или не разбирается - ошибка.
 pub fn load_checked() -> Result<Settings, String> {
     let path = settings_path()?;
+    migrate_legacy(&path);
     parse_checked(fs::read_to_string(&path), &path)
 }
 

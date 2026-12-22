@@ -42,8 +42,11 @@ const DEFAULT_STRATEGY: &str = "general.bat";
 const MAC_DEFAULT_ID: &str = "general-alt11";
 const MAC_FALLBACK_ID: &str = "general-simple-fake";
 /// Метки блока адресов прокси в `lists/ipset-exclude-user.txt`.
-const EXCLUDE_BEGIN: &str = "# Clod Helper: прокси — не обходить (начало)";
-const EXCLUDE_END: &str = "# Clod Helper: прокси — не обходить (конец)";
+const EXCLUDE_BEGIN: &str = "# Relab VPN: прокси — не обходить (начало)";
+const EXCLUDE_END: &str = "# Relab VPN: прокси — не обходить (конец)";
+/// Старые метки блока в списке ZapretMac времён Clod Helper - тоже убираем.
+const EXCLUDE_BEGIN_LEGACY: &str = "# Clod Helper: прокси — не обходить (начало)";
+const EXCLUDE_END_LEGACY: &str = "# Clod Helper: прокси — не обходить (конец)";
 /// macOS: куда ZapretMac ставит служебные файлы (root-owned).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const MAC_PAYLOAD: &str = "/Library/Application Support/ZapretMac";
@@ -434,12 +437,12 @@ pub fn merge_exclude(text: &str, ips: &[String]) -> String {
     let mut in_block = false;
     for line in text.lines() {
         let t = line.trim();
-        if t == EXCLUDE_BEGIN {
+        if t == EXCLUDE_BEGIN || t == EXCLUDE_BEGIN_LEGACY {
             in_block = true;
             continue;
         }
         if in_block {
-            if t == EXCLUDE_END {
+            if t == EXCLUDE_END || t == EXCLUDE_END_LEGACY {
                 in_block = false;
             }
             continue;
@@ -698,10 +701,9 @@ pub fn stop() -> Result<ZapretStatus, String> {
 
 // ─── Установка движка из GitHub (кнопка «Установить и включить») ──
 
-/// Папка, куда Clod Helper сам ставит zapret (рядом с настройками).
+/// Папка, куда Relab VPN сам ставит zapret (рядом с настройками).
 fn clod_zapret_dir() -> Result<PathBuf, String> {
-    let base = dirs::config_dir().ok_or_else(|| "Не найдена папка настроек Helper".to_string())?;
-    Ok(base.join("Clod Helper").join("zapret"))
+    Ok(crate::settings::app_dir()?.join("zapret"))
 }
 
 /// Выбрать zip-архив выпуска GitHub: сначала с подсказкой в имени (universal,
@@ -1046,21 +1048,21 @@ fn mac_privileged(shell: &str, prompt: &str) -> Result<(), String> {
 /// Ставится один раз (одно окно пароля), дальше запуск, остановка и подбор идут
 /// без окна пароля.
 #[cfg(target_os = "macos")]
-const MAC_HELPER_LABEL: &str = "ru.iimperium.clodhelper.zapret";
+const MAC_HELPER_LABEL: &str = "family.relab.vpn.zapret";
 #[cfg(target_os = "macos")]
-const MAC_HELPER_SCRIPT_PATH: &str = "/Library/Application Support/ClodHelper/zapret-helper.sh";
+const MAC_HELPER_SCRIPT_PATH: &str = "/Library/Application Support/RelabVPN/zapret-helper.sh";
 #[cfg(target_os = "macos")]
 const MAC_HELPER_PLIST_PATH: &str =
-    "/Library/LaunchDaemons/ru.iimperium.clodhelper.zapret.plist";
+    "/Library/LaunchDaemons/family.relab.vpn.zapret.plist";
 #[cfg(target_os = "macos")]
-const MAC_HELPER_STATE: &str = "/Library/Application Support/ClodHelper/zapret-helper";
+const MAC_HELPER_STATE: &str = "/Library/Application Support/RelabVPN/zapret-helper";
 #[cfg(target_os = "macos")]
 const MAC_HELPER_SCRIPT: &str = r#"#!/bin/sh
 set -u
 
 DATA="${1:-}"
 BASE="/Library/Application Support/ZapretMac"
-STATE="/Library/Application Support/ClodHelper/zapret-helper"
+STATE="/Library/Application Support/RelabVPN/zapret-helper"
 RESULT="$STATE/result"
 LAST="$STATE/last-nonce"
 
@@ -1190,9 +1192,9 @@ fn mac_helper_plist(data: &Path) -> String {
     <key>ThrottleInterval</key>\n\
     <integer>2</integer>\n\
     <key>StandardOutPath</key>\n\
-    <string>/Library/Application Support/ClodHelper/zapret-helper.log</string>\n\
+    <string>/Library/Application Support/RelabVPN/zapret-helper.log</string>\n\
     <key>StandardErrorPath</key>\n\
-    <string>/Library/Application Support/ClodHelper/zapret-helper.log</string>\n\
+    <string>/Library/Application Support/RelabVPN/zapret-helper.log</string>\n\
 </dict>\n\
 </plist>\n"
     )
@@ -1248,8 +1250,11 @@ fn mac_helper_install_shell(payload_to_install: Option<&Path>, data: &Path) -> S
     }
     let plist = mac_helper_plist(data);
     shell.push_str(&format!(
-        "/bin/mkdir -p '/Library/Application Support/ClodHelper' '{state}'; \
-/bin/chmod 755 '/Library/Application Support/ClodHelper' '{state}'; \
+        "/bin/launchctl bootout system/ru.iimperium.clodhelper.zapret >/dev/null 2>&1 || true; \
+/bin/rm -f '/Library/LaunchDaemons/ru.iimperium.clodhelper.zapret.plist' '/Library/Application Support/ClodHelper/zapret-helper.sh'; \
+/bin/rm -rf '/Library/Application Support/ClodHelper/zapret-helper'; \
+/bin/mkdir -p '/Library/Application Support/RelabVPN' '{state}'; \
+/bin/chmod 755 '/Library/Application Support/RelabVPN' '{state}'; \
 /bin/echo {script} | /usr/bin/base64 -D > '{script_path}'; \
 /usr/sbin/chown root:wheel '{script_path}'; /bin/chmod 755 '{script_path}'; \
 /bin/echo {plist_b64} | /usr/bin/base64 -D > '{plist_path}'; \
@@ -1966,7 +1971,7 @@ mod tests {
                 &format!("BASE=\"{}\"", base.display()),
             )
             .replace(
-                "STATE=\"/Library/Application Support/ClodHelper/zapret-helper\"",
+                "STATE=\"/Library/Application Support/RelabVPN/zapret-helper\"",
                 &format!("STATE=\"{}\"", state.display()),
             )
             .replace(
@@ -2033,8 +2038,8 @@ mod tests {
             .unwrap();
         assert!(status.success(), "у helper-скрипта синтаксическая ошибка");
         let plist = mac_helper_plist(Path::new("/Users/u/Library/Application Support/ZapretMac"));
-        assert!(plist.contains("<string>ru.iimperium.clodhelper.zapret</string>"));
-        assert!(plist.contains("<string>/Library/Application Support/ClodHelper/zapret-helper.sh</string>"));
+        assert!(plist.contains("<string>family.relab.vpn.zapret</string>"));
+        assert!(plist.contains("<string>/Library/Application Support/RelabVPN/zapret-helper.sh</string>"));
         assert!(plist.contains("<string>/Users/u/Library/Application Support/ZapretMac</string>"));
         let _ = fs::remove_dir_all(&dir);
     }

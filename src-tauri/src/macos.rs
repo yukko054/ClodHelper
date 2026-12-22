@@ -54,7 +54,7 @@ pub fn xml_escape(s: &str) -> String {
 }
 
 /// Bundle id приложения (tauri.conf.json → identifier).
-pub const BUNDLE_ID: &str = "ru.iimperium.clodhelper";
+pub const BUNDLE_ID: &str = "family.relab.vpn";
 
 /// Описание LaunchAgent'а.
 pub struct Agent<'a> {
@@ -540,7 +540,7 @@ pub fn create_app_wrapper(
          <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
          <plist version=\"1.0\">\n<dict>\n\
          \t<key>CFBundleExecutable</key>\n\t<string>launcher</string>\n\
-         \t<key>CFBundleIdentifier</key>\n\t<string>ru.iimperium.clodhelper.shortcut.{slug}</string>\n\
+         \t<key>CFBundleIdentifier</key>\n\t<string>family.relab.vpn.shortcut.{slug}</string>\n\
          \t<key>CFBundleName</key>\n\t<string>{name}</string>\n\
          \t<key>CFBundlePackageType</key>\n\t<string>APPL</string>\n\
          \t<key>CFBundleVersion</key>\n\t<string>1</string>\n\
@@ -767,7 +767,7 @@ mod tests {
         assert!(launcher.starts_with("#!/bin/sh\n"));
         let info = std::fs::read_to_string(dest.join("Contents/Info.plist")).unwrap();
         assert!(info.contains("<string>launcher</string>"));
-        assert!(info.contains("ru.iimperium.clodhelper.shortcut.vs-code--proxy-"));
+        assert!(info.contains("family.relab.vpn.shortcut.vs-code--proxy-"));
         // Повторное создание заменяет бандл, а не падает.
         create_app_wrapper(&dest, "VS Code (proxy)", "exec true", None).unwrap();
         assert!(std::fs::read_to_string(dest.join("Contents/MacOS/launcher")).unwrap().contains("exec true"));

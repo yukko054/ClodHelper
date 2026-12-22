@@ -3,7 +3,7 @@
 //! Windows - tauri-plugin-autostart (ключ Run в реестре), как раньше.
 //! Linux - он же: ярлык `~/.config/autostart/Clod Helper.desktop` (XDG).
 //!
-//! macOS 13+ - SMAppService: агент `ru.iimperium.clodhelper.autostart.plist`
+//! macOS 13+ - SMAppService: агент `family.relab.vpn.autostart.plist`
 //! лежит ВНУТРИ бандла (Contents/Library/LaunchAgents), поэтому «Объекты
 //! входа» показывают его как Clod Helper с иконкой, а не как LaunchAgent
 //! «Clod Helper.plist» с пробелом в метке, который писал плагин.
@@ -97,9 +97,9 @@ mod mac {
     use super::{AutostartState, LOGIN_ITEM_FLAG};
     use crate::macos;
 
-    pub const LABEL: &str = "ru.iimperium.clodhelper.autostart";
+    pub const LABEL: &str = "family.relab.vpn.autostart";
     /// Имя plist'а агента в Contents/Library/LaunchAgents (tauri.macos.conf.json).
-    const PLIST_NAME: &str = "ru.iimperium.clodhelper.autostart.plist";
+    const PLIST_NAME: &str = "family.relab.vpn.autostart.plist";
     /// Что писал tauri-plugin-autostart (метка = productName).
     const LEGACY_PLIST: &str = "Clod Helper.plist";
 
@@ -238,7 +238,7 @@ mod mac {
 
         #[test]
         fn bundled_agent_plist_is_valid_and_matches() {
-            let plist = concat!(env!("CARGO_MANIFEST_DIR"), "/macos/ru.iimperium.clodhelper.autostart.plist");
+            let plist = concat!(env!("CARGO_MANIFEST_DIR"), "/macos/family.relab.vpn.autostart.plist");
             let text = std::fs::read_to_string(plist).unwrap();
             assert!(text.contains(&format!("<string>{}</string>", super::LABEL)));
             assert!(text.contains("<string>Contents/MacOS/clod-helper</string>"));

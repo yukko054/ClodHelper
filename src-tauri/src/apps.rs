@@ -3527,7 +3527,7 @@ pub fn icons(paths: &[String]) -> std::collections::HashMap<String, String> {
 
     // Дисковый кэш (…/ru.iimperium.clodhelper/icons): ключ - путь и дата
     // файла программы (Info.plist бандла / сам exe).
-    let disk_dir = dirs::cache_dir().map(|d| d.join("ru.iimperium.clodhelper").join(ICON_CACHE_DIR));
+    let disk_dir = dirs::cache_dir().map(|d| d.join("family.relab.vpn").join(ICON_CACHE_DIR));
     let disk_key = |p: &str| -> Option<PathBuf> {
         let m = std::fs::metadata(icon_stamp(p))
             .and_then(|m| m.modified())
