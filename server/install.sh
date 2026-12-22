@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Relab VPN - one-command proxy installer (3proxy, HTTP + SOCKS5).
-# Installs 3proxy 0.9.4 (HTTP + SOCKS5 with login/password) on Ubuntu 22.04/24.04 or Debian 12.
+# Installs 3proxy 1.0.6 (HTTP + SOCKS5 with login/password) on Ubuntu 22.04/24.04 or Debian 12.
 #
 # Usage (as root):
 #   curl -fsSL https://raw.githubusercontent.com/yukko054/ClodHelper/main/server/install.sh | bash -s -- [LOGIN] [PASSWORD] [HTTP_PORT] [SOCKS_PORT]
@@ -12,7 +12,7 @@
 # Everything lives inside main(), which is called on the very last line,
 # so a partially downloaded script does nothing.
 
-PROXY_VERSION="0.9.4"
+PROXY_VERSION="1.0.6"
 SRC_URL="https://github.com/3proxy/3proxy/archive/refs/tags/${PROXY_VERSION}.tar.gz"
 BIN=/usr/local/bin/3proxy
 CFG_DIR=/etc/3proxy
@@ -24,7 +24,7 @@ LIMITS_FILE=/etc/security/limits.d/99-nofile.conf
 BBR_FILE=/etc/modules-load.d/bbr.conf
 LOG=/var/log/relab-proxy-install.log
 SVC_USER=proxy3
-PACKAGES="build-essential wget ca-certificates curl ufw"
+PACKAGES="ca-certificates curl ufw"
 STEPS=6
 
 say() { printf '%s\n' "$*"; }
@@ -164,7 +164,7 @@ main() {
   os_name="$os_id $os_ver"
   command -v apt-get >/dev/null 2>&1 || die "Unsupported system ($os_name). Use Ubuntu 22.04/24.04 or Debian 12."
   case "$os_id:$os_ver" in
-    ubuntu:22.04|ubuntu:24.04|debian:12) ;;
+    ubuntu:22.04|ubuntu:24.04|ubuntu:26.04|debian:12) ;;
     ubuntu:*|debian:*) ;; # checked below, after the log is open
     *) die "Unsupported system ($os_name). Use Ubuntu 22.04/24.04 or Debian 12." ;;
   esac
@@ -227,7 +227,7 @@ main() {
   say "  System: $os_name"
   say "=================================================="
   case "$os_id:$os_ver" in
-    ubuntu:22.04|ubuntu:24.04|debian:12) ;;
+    ubuntu:22.04|ubuntu:24.04|ubuntu:26.04|debian:12) ;;
     *) warn "$os_name is not tested. Trying anyway." ;;
   esac
   [ -n "$reused" ] && say "Using saved settings from the previous run ($STATE)."
@@ -269,37 +269,47 @@ main() {
     say "    already installed."
   fi
 
-  # ---------- 2. build 3proxy ----------
-  step 2 "Building 3proxy $PROXY_VERSION..."
-  if [ -x "$BIN" ]; then
-    say "    $BIN already exists, skipping build."
-  else
-    local tmp src
-    tmp=$(mktemp -d /tmp/relab-3proxy.XXXXXX) || die_log "mktemp failed"
-    ok=""
-    for i in 1 2 3; do
-      rm -f "$tmp/src.tar.gz"
-      if run curl -fSL --connect-timeout 20 -m 600 -o "$tmp/src.tar.gz" "$SRC_URL" &&
-        tar -tzf "$tmp/src.tar.gz" >/dev/null 2>&1; then
-        ok=1; break
-      fi
-      say "    download failed, retrying ($i/3)..."
-      sleep 5
-    done
-    [ -n "$ok" ] || { rm -rf "$tmp"; die_log "Could not download 3proxy from GitHub."; }
-    run tar -xzf "$tmp/src.tar.gz" -C "$tmp" || { rm -rf "$tmp"; die_log "Could not unpack 3proxy."; }
-    src="$tmp/3proxy-$PROXY_VERSION"
-    say "    compiling (1-5 minutes)..."
-    run make -C "$src" -f Makefile.Linux
-    if [ ! -x "$src/bin/3proxy" ]; then
-      rm -rf "$tmp"
-      die_log "3proxy build failed."
-    fi
-    install -m 0755 "$src/bin/3proxy" "$BIN.new" && mv -f "$BIN.new" "$BIN" ||
-      { rm -rf "$tmp"; die_log "Could not install $BIN"; }
+  # ---------- 2. install 3proxy (prebuilt deb + checksum) ----------
+  step 2 "Installing 3proxy $PROXY_VERSION..."
+  local arch deb_name sums_name deb_file sums_file base_url
+  case "$(uname -m)" in
+    x86_64|amd64) arch=x86_64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) die "Unsupported architecture $(uname -m). Use x86_64 or arm64." ;;
+  esac
+  deb_name="3proxy-${PROXY_VERSION}.${arch}.deb"
+  sums_name="SHA256SUMS-${arch}"
+  base_url="https://github.com/3proxy/3proxy/releases/download/${PROXY_VERSION}"
+  local tmp
+  tmp=$(mktemp -d /tmp/relab-3proxy.XXXXXX) || die_log "mktemp failed"
+  deb_file="$tmp/$deb_name"
+  sums_file="$tmp/$sums_name"
+  if ! run curl -fSL --connect-timeout 20 -m 300 -o "$deb_file" "$base_url/$deb_name" ||
+     ! run curl -fSL --connect-timeout 20 -m 60 -o "$sums_file" "$base_url/$sums_name"; then
     rm -rf "$tmp"
-    say "    done."
+    die_log "Could not download 3proxy $PROXY_VERSION from GitHub."
   fi
+  local want got
+  want=$(awk -v f="$deb_name" '$2==f {print $1}' "$sums_file" | head -1)
+  if [ -z "$want" ]; then
+    rm -rf "$tmp"
+    die_log "No checksum for $deb_name in $sums_name."
+  fi
+  got=$(sha256sum "$deb_file" | awk '{print $1}')
+  if [ "$got" != "$want" ]; then
+    rm -rf "$tmp"
+    die_log "3proxy checksum mismatch (got $got, want $want)."
+  fi
+  if ! run apt-get $APT_OPTS -o Dpkg::Options::=--force-confdef \
+    -o Dpkg::Options::=--force-confold install -y "$deb_file"; then
+    rm -rf "$tmp"
+    die_log "Could not install 3proxy package."
+  fi
+  rm -rf "$tmp"
+  [ -x /bin/3proxy ] || die_log "3proxy binary not found after install (/bin/3proxy)."
+  install -m 0755 /bin/3proxy "$BIN.new" && mv -f "$BIN.new" "$BIN" ||
+    die_log "Could not install $BIN"
+  say "    done."
 
   # ---------- 3. config + service ----------
   step 3 "Writing proxy config and service..."
