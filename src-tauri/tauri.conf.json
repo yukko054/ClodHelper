@@ -76,7 +76,7 @@
       "icons/icon.ico"
     ],
     "resources": [
-      "resources/clod-bridge.exe"
+      "resources/relab-bridge.exe"
     ],
     "publisher": "iimperium",
     "copyright": "Copyright (c) 2026 iimperium",

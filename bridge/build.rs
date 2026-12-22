@@ -1,4 +1,4 @@
-//! Windows-ресурсы для clod-bridge.exe: VERSIONINFO + manifest + иконка.
+//! Windows-ресурсы для relab-bridge.exe: VERSIONINFO + manifest + иконка.
 //!
 //! Без них exe — «голый» strip-нутый бинарь, слушающий сокет: сильнейшая
 //! статическая эвристика Defender/SmartScreen (портрет малвари). Заполненные
@@ -13,13 +13,13 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set(
             "FileDescription",
-            "Clod Bridge — local AI proxy bridge (Clod Helper)",
+            "Relab Bridge — local VPN proxy bridge (Relab VPN)",
         );
-        res.set("ProductName", "Clod Helper Bridge");
-        res.set("CompanyName", "iimperium");
-        res.set("LegalCopyright", "© iimperium");
-        res.set("OriginalFilename", "clod-bridge.exe");
-        res.set("InternalName", "clod-bridge");
+        res.set("ProductName", "Relab VPN Bridge");
+        res.set("CompanyName", "Relab");
+        res.set("LegalCopyright", "© Relab");
+        res.set("OriginalFilename", "relab-bridge.exe");
+        res.set("InternalName", "relab-bridge");
         res.set_icon("../src-tauri/icons/icon.ico");
         res.set_manifest(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

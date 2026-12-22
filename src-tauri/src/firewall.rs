@@ -26,9 +26,12 @@ use serde::Serialize;
 use crate::fwrule::{FwRule, NewRule};
 
 /// Префикс DisplayName всех наших правил - по нему находим и удаляем свои.
-const RULE_PREFIX: &str = "ClodHelper Killswitch";
+const RULE_PREFIX: &str = "RelabVPN Killswitch";
 /// Группа правил (для оптовых операций enable/remove).
-const RULE_GROUP: &str = "ClodHelper";
+const RULE_GROUP: &str = "RelabVPN";
+/// Прежняя группа Clod Helper - удаляется при следующей операции с брандмауэром.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const LEGACY_GROUP: &str = "ClodHelper";
 
 /// Статус killswitch для UI.
 #[derive(Debug, Clone, Serialize)]
@@ -48,7 +51,7 @@ pub fn status() -> KillswitchStatus {
     let rules = match crate::win::firewall_rules() {
         Ok(all) => all
             .iter()
-            .filter(|(_, data)| data.contains(&format!("|EmbedCtxt={RULE_GROUP}|")))
+            .filter(|(_, data)| data.contains(&format!("|EmbedCtxt={RULE_GROUP}|")) || data.contains(&format!("|EmbedCtxt={LEGACY_GROUP}|")))
             .map(|(id, data)| store_rule(id, data))
             .collect(),
         Err(_) => crate::wincom::group_rules(RULE_GROUP).unwrap_or_default(),
@@ -72,7 +75,7 @@ fn store_rule(id: &str, data: &str) -> FwRule {
 /// Действующие правила группы и имена их exe (как Get-NetFirewallRule
 /// -Group … | Where Enabled/Outbound/Block у прежней версии).
 fn summarize(rules: &[FwRule]) -> KillswitchStatus {
-    let active: Vec<&FwRule> = rules.iter().filter(|r| r.group == RULE_GROUP && r.active_block).collect();
+    let active: Vec<&FwRule> = rules.iter().filter(|r| (r.group == RULE_GROUP || r.group == LEGACY_GROUP) && r.active_block).collect();
     let mut blocked = Vec::new();
     for rule in &active {
         let leaf = rule
@@ -153,6 +156,7 @@ fn rules_for(programs: &[String]) -> Vec<NewRule> {
 /// остальные (как -ErrorAction SilentlyContinue у прежней версии).
 pub(crate) fn apply_elevated(programs: &[String]) -> Result<(), String> {
     let _ = crate::wincom::remove_group(RULE_GROUP);
+    let _ = crate::wincom::remove_group(LEGACY_GROUP);
     for rule in rules_for(programs) {
         if let Err(e) = crate::wincom::add_rule(&rule) {
             tracing::warn!("killswitch: {e}");
@@ -168,10 +172,10 @@ mod tests {
     #[test]
     fn status_counts_only_active_rules_of_the_group() {
         let rules = [
-            store_rule("{A}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\Пётр\\node.exe|Name=ClodHelper Killswitch: node.exe|EmbedCtxt=ClodHelper|"),
-            store_rule("{B}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=D:\\x\\node.exe|Name=ClodHelper Killswitch: node.exe|EmbedCtxt=ClodHelper|"),
-            store_rule("{C}", "v2.33|Action=Block|Active=FALSE|Dir=Out|App=C:\\git.exe|EmbedCtxt=ClodHelper|"),
-            store_rule("{D}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\Claude.exe|EmbedCtxt=ClodHelper LeakGuard|"),
+            store_rule("{A}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\Пётр\\node.exe|Name=RelabVPN Killswitch: node.exe|EmbedCtxt=RelabVPN|"),
+            store_rule("{B}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=D:\\x\\node.exe|Name=RelabVPN Killswitch: node.exe|EmbedCtxt=RelabVPN|"),
+            store_rule("{C}", "v2.33|Action=Block|Active=FALSE|Dir=Out|App=C:\\git.exe|EmbedCtxt=RelabVPN|"),
+            store_rule("{D}", "v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\\Claude.exe|EmbedCtxt=RelabVPN LeakGuard|"),
         ];
         let st = summarize(&rules);
         assert!(st.active);
@@ -183,8 +187,8 @@ mod tests {
     #[test]
     fn rules_name_each_program() {
         let rules = rules_for(&["C:\\Program Files\\Git\\cmd\\git.exe".into()]);
-        assert_eq!(rules[0].name, "ClodHelper Killswitch: git.exe");
-        assert_eq!(rules[0].group, "ClodHelper");
+        assert_eq!(rules[0].name, "RelabVPN Killswitch: git.exe");
+        assert_eq!(rules[0].group, "RelabVPN");
         assert_eq!(rules[0].app.as_deref(), Some("C:\\Program Files\\Git\\cmd\\git.exe"));
         assert!(!rules[0].udp && rules[0].remote.is_none());
     }

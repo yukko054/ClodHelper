@@ -2,7 +2,7 @@
 //!
 //! Мост - неподписанная программа, через которую идёт трафик: антивирусы
 //! (чаще всего Защитник Windows) иногда ложно убирают его в карантин. Раньше
-//! это заканчивалось строкой «Не найден …clod-bridge.exe», и человек сам
+//! это заканчивалось строкой «Не найден …relab-bridge.exe», и человек сам
 //! искал, что случилось. Теперь перед регистрацией и запуском моста:
 //!   - файла нет → копируем встроенный мост из ресурсов программы и
 //!     убеждаемся, что антивирус не удалил его сразу;
@@ -118,9 +118,9 @@ fn exclusion_dirs() -> Vec<String> {
 
 fn removed_again_text() -> String {
     if cfg!(target_os = "windows") {
-        "Антивирус удаляет мост (clod-bridge.exe): разрешите его в журнале защиты Windows и добавьте папку в исключения - подробности на «Обзоре»".into()
+        "Антивирус удаляет мост (relab-bridge.exe): разрешите его в журнале защиты Windows и добавьте папку в исключения - подробности на «Обзоре»".into()
     } else {
-        "Антивирус удаляет мост (clod-bridge): разрешите его и добавьте папку в исключения - подробности на «Обзоре»".into()
+        "Антивирус удаляет мост (relab-bridge): разрешите его и добавьте папку в исключения - подробности на «Обзоре»".into()
     }
 }
 
@@ -203,11 +203,11 @@ mod tests {
 
     #[test]
     fn restores_once_then_waits_for_the_user() {
-        let dir = std::env::temp_dir().join(format!("clod-bridge-file-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("relab-bridge-file-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("app")).unwrap();
-        let src = dir.join("app").join("clod-bridge.exe");
-        let dst = dir.join("installed").join("clod-bridge.exe");
+        let src = dir.join("app").join("relab-bridge.exe");
+        let dst = dir.join("installed").join("relab-bridge.exe");
         std::fs::write(&src, b"bridge").unwrap();
         let st = Mutex::new(State::default());
         let quick = Duration::ZERO;

@@ -15,7 +15,7 @@ pub struct ClaudeProxyStatus {
 
 pub fn validate_health(value: &serde_json::Value) -> Result<(), String> {
     let expected_listen = format!("127.0.0.1:{PROXY_PORT}");
-    if value["service"] != "clod-bridge"
+    if value["service"] != "relab-bridge"
         || value["routing_policy"] != "upstream_only"
         || value["direct_allowed"] != false
         || value["strict_ready"] != true
@@ -77,7 +77,7 @@ mod tests {
     use super::*;
 
     fn healthy() -> serde_json::Value {
-        serde_json::json!({"service":"clod-bridge", "routing_policy":"upstream_only",
+        serde_json::json!({"service":"relab-bridge", "routing_policy":"upstream_only",
             "direct_allowed":false, "strict_ready":true, "mode":"all",
             "listen":"127.0.0.1:8890", "port":8890, "via_direct":0})
     }

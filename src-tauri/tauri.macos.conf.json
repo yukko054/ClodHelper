@@ -45,7 +45,7 @@
       "dmg"
     ],
     "resources": [
-      "resources/clod-bridge"
+      "resources/relab-bridge"
     ],
     "macOS": {
       "minimumSystemVersion": "11.0",

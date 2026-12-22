@@ -46,7 +46,7 @@ jobs:
       # Бинарник моста не в git; для тестов Tauri достаточно, чтобы ресурс был.
       - name: App tests
         run: |
-          touch src-tauri/resources/clod-bridge
+          touch src-tauri/resources/relab-bridge
           cargo test --manifest-path src-tauri/Cargo.toml
 
   ui:

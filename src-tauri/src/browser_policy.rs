@@ -184,7 +184,10 @@ fn policy_key(domain: &str) -> Option<&'static str> {
 }
 
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-const OWNER_KEY: &str = r"SOFTWARE\ClodHelper\BrowserProxyPolicy";
+const OWNER_KEY: &str = r"SOFTWARE\RelabVPN\BrowserProxyPolicy";
+/// Прежний ключ Clod Helper - читаем при миграции и удаляем.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const LEGACY_OWNER_KEY: &str = r"SOFTWARE\ClodHelper\BrowserProxyPolicy";
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const WEBRTC: &str = "disable_non_proxied_udp";
 /// Отдельные политики прокси прежних версий: ProxySettings их перекрывает,
@@ -228,7 +231,7 @@ fn owned(owner: &RegValue) -> Result<Option<(String, RegValue, RegValue)>, Strin
             let orig_proxy = RegValue::from_backup(&v["original"]["ProxySettings"]).ok_or_else(damaged)?;
             let orig_webrtc = RegValue::from_backup(&v["original"]["WebRtcIPHandling"]).ok_or_else(damaged)?;
             // Из повреждённой записи никогда не восстанавливаем произвольное.
-            if v["owner"] != "ClodHelper"
+            if !matches!(v["owner"].as_str(), Some("RelabVPN") | Some("ClodHelper"))
                 || v["version"].as_i64() != Some(1)
                 || valid_server(&server).is_err()
                 || !original_ok(&orig_proxy, true)
@@ -238,6 +241,17 @@ fn owned(owner: &RegValue) -> Result<Option<(String, RegValue, RegValue)>, Strin
             }
             Ok(Some((server, orig_proxy, orig_webrtc)))
         }
+    }
+}
+
+/// Запись владения: новый ключ Relab VPN, если нет - старый Clod Helper.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn owner_value(store: &dyn RegStore, domain: &str) -> RegValue {
+    let current = store.read(OWNER_KEY, domain);
+    if current == RegValue::Absent {
+        store.read(LEGACY_OWNER_KEY, domain)
+    } else {
+        current
     }
 }
 
@@ -257,7 +271,7 @@ fn status_from(proxy: &RegValue, webrtc: &RegValue, legacy: bool, owner: &RegVal
         match &state {
             None if !original_ok(proxy, true) || !original_ok(webrtc, false) => Some(FOREIGN.to_string()),
             Some((_, op, ow)) if !ours && !(proxy == op && webrtc == ow) => {
-                Some("Политика прокси браузера изменена вне Clod Helper. Она сохранена без изменений.".to_string())
+                Some("Политика прокси браузера изменена вне Relab VPN. Она сохранена без изменений.".to_string())
             }
             _ => None,
         }
@@ -287,7 +301,7 @@ fn status_in(store: &dyn RegStore, domain: &str) -> Result<BrowserPolicyStatus, 
         &store.read(key, "ProxySettings"),
         &store.read(key, "WebRtcIPHandling"),
         legacy,
-        &store.read(OWNER_KEY, domain),
+        &owner_value(store, domain),
     )
 }
 
@@ -323,7 +337,7 @@ fn enable_one(store: &dyn RegStore, domain: &str, server: &str) -> Result<Browse
     let key = policy_key(domain).ok_or_else(|| "Неизвестный браузер".to_string())?;
     let proxy = store.read(key, "ProxySettings");
     let webrtc = store.read(key, "WebRtcIPHandling");
-    let state = owned(&store.read(OWNER_KEY, domain))?;
+    let state = owned(&owner_value(store, domain))?;
     let original_webrtc = match state {
         Some((ref saved, _, ref ow)) if saved == server => ow.clone(),
         _ => {
@@ -333,7 +347,7 @@ fn enable_one(store: &dyn RegStore, domain: &str, server: &str) -> Result<Browse
                 None => (proxy.clone(), webrtc.clone()),
             };
             let record = serde_json::json!({
-                "owner": "ClodHelper",
+                "owner": "RelabVPN",
                 "version": 1,
                 "server": server,
                 "original": {"ProxySettings": op.backup_json(), "WebRtcIPHandling": ow.backup_json()},
@@ -341,6 +355,9 @@ fn enable_one(store: &dyn RegStore, domain: &str, server: &str) -> Result<Browse
             .to_string();
             // Сначала запись владения, потом политика - сбой записи восстановим.
             store.write_str(OWNER_KEY, domain, &record)?;
+            if store.read(LEGACY_OWNER_KEY, domain) != RegValue::Absent {
+                let _ = store.remove(LEGACY_OWNER_KEY, domain);
+            }
             if store.read(OWNER_KEY, domain) != RegValue::Str(record) {
                 return Err("Не удалось сохранить запись владения. Политика браузера не изменена.".into());
             }
@@ -374,7 +391,7 @@ fn enable_one(store: &dyn RegStore, domain: &str, server: &str) -> Result<Browse
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn disable_one(store: &dyn RegStore, domain: &str) -> Result<BrowserPolicyStatus, String> {
     let key = policy_key(domain).ok_or_else(|| "Неизвестный браузер".to_string())?;
-    let Some((server, orig_proxy, orig_webrtc)) = owned(&store.read(OWNER_KEY, domain))? else {
+    let Some((server, orig_proxy, orig_webrtc)) = owned(&owner_value(store, domain))? else {
         return status_in(store, domain);
     };
     let mut changed_externally = false;
@@ -395,12 +412,15 @@ fn disable_one(store: &dyn RegStore, domain: &str) -> Result<BrowserPolicyStatus
     }
     store.remove_key_if_empty(key)?;
     store.remove(OWNER_KEY, domain)?;
+    if store.read(LEGACY_OWNER_KEY, domain) != RegValue::Absent {
+        store.remove(LEGACY_OWNER_KEY, domain)?;
+    }
     if owned(&store.read(OWNER_KEY, domain))?.is_some() {
         return Err("Не удалось удалить запись владения политикой браузера.".into());
     }
     let mut status = status_in(store, domain)?;
     status.notice = Some(if changed_externally {
-        "Политика изменена вне Clod Helper и сохранена без изменений. Перезапустите браузер.".into()
+        "Политика изменена вне Relab VPN и сохранена без изменений. Перезапустите браузер.".into()
     } else {
         "Политика снята. Перезапустите браузер.".into()
     });
@@ -579,7 +599,7 @@ mod tests {
         let ours = proxy_settings("127.0.0.1:8890");
         let owner = |proxy: &str, webrtc: &str| {
             s(&format!(
-                r#"{{"owner":"ClodHelper","version":1,"server":"127.0.0.1:8890","original":{{"ProxySettings":{proxy},"WebRtcIPHandling":{webrtc}}}}}"#
+                r#"{{"owner":"RelabVPN","version":1,"server":"127.0.0.1:8890","original":{{"ProxySettings":{proxy},"WebRtcIPHandling":{webrtc}}}}}"#
             ))
         };
         let absent = r#"{"exists":false,"kind":null,"data":null}"#;
@@ -613,7 +633,7 @@ mod tests {
         // Повреждённая запись владения никогда не принимается.
         for bad in [
             s("{"),
-            s(r#"{"owner":"ClodHelper","version":1,"server":"10.0.0.1:8890","original":{"ProxySettings":{"exists":false},"WebRtcIPHandling":{"exists":false}}}"#),
+            s(r#"{"owner":"RelabVPN","version":1,"server":"10.0.0.1:8890","original":{"ProxySettings":{"exists":false},"WebRtcIPHandling":{"exists":false}}}"#),
             owner(r#"{"exists":true,"kind":"String","data":"{\"ProxyMode\":\"direct\"}"}"#, absent),
             owner(absent, r#"{"exists":true,"kind":"String","data":"default"}"#),
             Other("DWord".into()),
@@ -642,7 +662,7 @@ mod tests {
         let pac = proxy_settings(PAC_SERVER);
         assert_eq!(pac, r#"{"ProxyMode":"pac_script","ProxyPacUrl":"http://127.0.0.1:8887/proxy.pac"}"#);
         let owner = Str(format!(
-            r#"{{"owner":"ClodHelper","version":1,"server":"{PAC_SERVER}","original":{{"ProxySettings":{{"exists":false,"kind":null,"data":null}},"WebRtcIPHandling":{{"exists":false,"kind":null,"data":null}}}}}}"#
+            r#"{{"owner":"RelabVPN","version":1,"server":"{PAC_SERVER}","original":{{"ProxySettings":{{"exists":false,"kind":null,"data":null}},"WebRtcIPHandling":{{"exists":false,"kind":null,"data":null}}}}}}"#
         ));
         let st = status_from(&Str(pac.clone()), &Absent, false, &owner).unwrap();
         assert!(st.configured && st.conflict.is_none());
@@ -780,7 +800,7 @@ mod tests {
             assert!(on(&r, "com.evil.Browser", PAC_SERVER).unwrap_err().contains("Неизвестный браузер"));
             r.set(OWNER_KEY, CHROME, s(r#"{"owner":"Someone","version":1}"#));
             assert!(status_in(&r, CHROME).unwrap_err().contains("повреждена"));
-            r.set(OWNER_KEY, CHROME, s(r#"{"owner":"ClodHelper","version":1,"server":"127.0.0.1:8890","original":{"ProxySettings":{"exists":true,"kind":"String","data":"{\"ProxyMode\":\"direct\"}"},"WebRtcIPHandling":{"exists":false,"kind":null,"data":null}}}"#));
+            r.set(OWNER_KEY, CHROME, s(r#"{"owner":"RelabVPN","version":1,"server":"127.0.0.1:8890","original":{"ProxySettings":{"exists":true,"kind":"String","data":"{\"ProxyMode\":\"direct\"}"},"WebRtcIPHandling":{"exists":false,"kind":null,"data":null}}}"#));
             assert!(off(&r, CHROME).unwrap_err().contains("повреждена"), "A backup cannot restore an arbitrary policy");
         }
 

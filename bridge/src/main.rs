@@ -1,4 +1,4 @@
-//! clod-bridge - локальный HTTP-прокси-мост (Rust-реинкарнация local-proxy.py).
+//! relab-bridge - локальный HTTP-прокси-мост (Rust-реинкарнация local-proxy.py).
 //!
 //! Слушает 127.0.0.1:8889 без auth и решает, куда отправить каждое соединение:
 //!   - AI-домены (Anthropic, OpenAI, …) → купленный upstream-прокси с auth
@@ -2943,7 +2943,7 @@ fn healthz_json(state: &State) -> String {
         .unwrap_or_default();
     serde_json::json!({
         "status": if state.routing_policy == RoutingPolicy::UpstreamOnly && !state.strict_ready_in(&rules) { "error" } else { "ok" },
-        "service": "clod-bridge",
+        "service": "relab-bridge",
         "version": env!("CARGO_PKG_VERSION"),
         "uptime_sec": state.started.elapsed().as_secs(),
         "listen": state.listen,
@@ -3725,7 +3725,7 @@ fn parse_args_from(argv: Vec<String>) -> Result<Args, String> {
             "--quiet" => a.quiet = true,
             "--supervise" => a.supervise = true,
             "--version" => {
-                println!("clod-bridge {}", env!("CARGO_PKG_VERSION"));
+                println!("relab-bridge {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             other => return Err(format!("unknown arg: {other}")),
@@ -3888,7 +3888,7 @@ async fn main() {
         Err(e) => {
             eprintln!("ERROR: {e}");
             eprintln!(
-                "usage: clod-bridge --upstream http://user:pass@host:port [--upstream …] \
+                "usage: relab-bridge --upstream http://user:pass@host:port [--upstream …] \
                  [--listen 127.0.0.1:8888] [--strict-listen 127.0.0.1:8890] \
                  [--rules FILE] [--log FILE] [--quiet] [--supervise]"
             );
@@ -3992,7 +3992,7 @@ async fn main() {
     {
         let ups: Vec<&str> = state.upstreams.iter().map(|u| u.masked.as_str()).collect();
         state.log(&format!(
-            "clod-bridge {} listening on {} → {} | mode={}",
+            "relab-bridge {} listening on {} → {} | mode={}",
             env!("CARGO_PKG_VERSION"),
             args.listen,
             ups.join(", "),
@@ -4318,7 +4318,7 @@ mod tests {
     #[test]
     fn reloaded_json_rules_cannot_downgrade_strict_listener() {
         let path = std::env::temp_dir().join(format!(
-            "clod-bridge-rules-test-{}-{}.json",
+            "relab-bridge-rules-test-{}-{}.json",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -4650,7 +4650,7 @@ mod tests {
         assert!(response.starts_with(b"HTTP/1.1 200"));
         let body_start = find_head_end(&response).unwrap() + 4;
         let health: serde_json::Value = serde_json::from_slice(&response[body_start..]).unwrap();
-        assert_eq!(health["service"], "clod-bridge");
+        assert_eq!(health["service"], "relab-bridge");
         assert_eq!(health["routing_policy"], "upstream_only");
         assert_eq!(health["direct_allowed"], false);
         assert_eq!(health["strict_ready"], true);
@@ -5172,7 +5172,7 @@ mod tests {
 
     #[test]
     fn sites_table_hot_reload() {
-        let path = std::env::temp_dir().join(format!("clod-bridge-sites-test-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("relab-bridge-sites-test-{}.json", std::process::id()));
         let p = path.to_str().unwrap().to_string();
         assert!(load_sites(&p).unwrap().is_empty(), "нет файла - пустой список");
         std::fs::write(&path, r#"{"sites":[{"domains":["a.invalid"]}]}"#).unwrap();
@@ -5568,7 +5568,7 @@ mod tests {
                 let out = single_request(st.clone(), format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n\r\n")).await;
                 let text = String::from_utf8_lossy(&out);
                 assert!(text.starts_with("HTTP/1.1 403"), "{path} {host}: {text}");
-                assert!(!text.contains("yt.invalid") && !text.contains("seen.invalid") && !text.contains("clod-bridge"));
+                assert!(!text.contains("yt.invalid") && !text.contains("seen.invalid") && !text.contains("relab-bridge"));
             }
         }
         for host in ["127.0.0.1:8887", "localhost:8887", "LOCALHOST", "127.0.0.1", "[::1]:8887"] {

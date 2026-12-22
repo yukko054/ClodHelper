@@ -240,7 +240,7 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 }
             }
             with_mutex(
-                "Global\\ClodHelper.ClaudeProxyPolicy",
+                "Global\\RelabVPN.ClaudeProxyPolicy",
                 "Другая операция с политикой Claude ещё выполняется.",
                 || crate::claude_policy::apply(&crate::win::HiveStore::machine(), action),
             )
@@ -251,7 +251,7 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 return Err("Нужны права администратора.".into());
             }
             with_mutex(
-                "Global\\ClodHelper.BrowserProxyPolicy",
+                "Global\\RelabVPN.BrowserProxyPolicy",
                 "Другая операция с политикой браузера ещё выполняется.",
                 || crate::browser_policy::apply(&crate::win::HiveStore::machine(), enable, disable, server),
             )
@@ -292,7 +292,7 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 return Err("Нужны права администратора.".into());
             }
             with_mutex(
-                "Global\\ClodHelper.WebView2Args",
+                "Global\\RelabVPN.WebView2Args",
                 "Другая операция с настройкой прокси программ ещё выполняется.",
                 || crate::webview2_route::apply(&crate::win::HiveStore::machine(), set, remove),
             )
@@ -323,19 +323,19 @@ fn perform(request: &Request, admin: bool) -> Result<serde_json::Value, String> 
                 Part::LeakGuard => crate::leak_guard::apply_elevated("", &[]).map(|_| ()),
                 Part::Killswitch => crate::firewall::apply_elevated(&[]),
                 Part::ClaudePolicy => with_mutex(
-                    "Global\\ClodHelper.ClaudeProxyPolicy",
+                    "Global\\RelabVPN.ClaudeProxyPolicy",
                     "Другая операция с политикой Claude ещё выполняется.",
                     || crate::claude_policy::apply(&crate::win::HiveStore::machine(), "Disable"),
                 )
                 .map(|_| ()),
                 Part::Browsers => with_mutex(
-                    "Global\\ClodHelper.BrowserProxyPolicy",
+                    "Global\\RelabVPN.BrowserProxyPolicy",
                     "Другая операция с политикой браузера ещё выполняется.",
                     || crate::browser_policy::apply(&crate::win::HiveStore::machine(), &[], browsers, ""),
                 )
                 .map(|_| ()),
                 Part::StoreApps => with_mutex(
-                    "Global\\ClodHelper.WebView2Args",
+                    "Global\\RelabVPN.WebView2Args",
                     "Другая операция с настройкой прокси программ ещё выполняется.",
                     || crate::webview2_route::apply(&crate::win::HiveStore::machine(), &[], store_apps),
                 ),

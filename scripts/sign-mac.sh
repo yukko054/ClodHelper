@@ -3,7 +3,7 @@
 # и пересобрать .dmg.
 #
 # Зачем: без сертификата подпись «на лету» (ad-hoc) у каждой сборки своя, и
-# macOS считает обновлённые clod-helper и clod-bridge новыми фоновыми
+# macOS считает обновлённые clod-helper и relab-bridge новыми фоновыми
 # программами — «Добавлены фоновые объекты» после каждого обновления.
 # С постоянным сертификатом требование подписи — «идентификатор + корневой
 # сертификат», оно не меняется от версии к версии, и macOS узнаёт программу.
@@ -63,9 +63,9 @@ sign() { codesign --force --timestamp=none --keychain "$KC" -s "$ID" --identifie
 
 # Сначала вложенный мост (его копирует к себе установка), затем приложение:
 # подпись приложения запечатывает уже подписанный мост.
-BRIDGE="$APP/Contents/Resources/resources/clod-bridge"
-[ -f "$BRIDGE" ] && sign ru.iimperium.clodbridge "$BRIDGE"
-sign ru.iimperium.clodhelper "$APP"
+BRIDGE="$APP/Contents/Resources/resources/relab-bridge"
+[ -f "$BRIDGE" ] && sign family.relab.vpn.bridge "$BRIDGE"
+sign family.relab.vpn "$APP"
 codesign --verify --strict "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated
 

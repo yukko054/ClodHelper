@@ -267,7 +267,10 @@ pub fn set(services: &str) -> Result<LeakGuardStatus, String> {
 /// Группа правил защиты в брандмауэре Windows. Группу «ClodHelper» целиком
 /// снимает прежний killswitch, смешивать их нельзя.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-const GROUP: &str = "ClodHelper LeakGuard";
+const GROUP: &str = "RelabVPN LeakGuard";
+/// Прежняя группа Clod Helper - удаляется при операции с брандмауэром.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const LEGACY_GROUP: &str = "ClodHelper LeakGuard";
 
 /// Сети сервисов (официальные диапазоны; IPv4 и IPv6) - те же, что в
 /// leak-guard.sh для pf на macOS. У OpenAI нет своих сетей (общие облачные
@@ -304,19 +307,19 @@ fn label(service: &str) -> &'static str {
 /// Отображаемые имена правил - те же, что ставил прежний leak-guard.ps1.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn net_title(service: &str) -> String {
-    format!("Clod Helper: защита от утечек ({})", label(service))
+    format!("Relab VPN: защита от утечек ({})", label(service))
 }
 
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn udp_title(service: &str) -> String {
-    format!("Clod Helper: защита от утечек ({}, WebRTC)", label(service))
+    format!("Relab VPN: защита от утечек ({}, WebRTC)", label(service))
 }
 
 /// Имя (InstanceID) правила у прежнего скрипта PowerShell
 /// (New-NetFirewallRule -Name). Правила из COM хранятся под GUID.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn rule_name(service: &str) -> String {
-    format!("ClodHelper-LeakGuard-{service}")
+    format!("RelabVPN-LeakGuard-{service}")
 }
 
 /// Правило из хранилища брандмауэра («v2.33|Action=Block|Active=TRUE|Dir=Out|…»)
@@ -502,7 +505,7 @@ fn guard_rules() -> Result<Vec<crate::fwrule::FwRule>, String> {
     match crate::win::firewall_rules() {
         Ok(all) => Ok(all
             .iter()
-            .filter(|(id, data)| id.starts_with("ClodHelper-LeakGuard-") || data.contains(&format!("|EmbedCtxt={GROUP}|")))
+            .filter(|(id, data)| id.starts_with("RelabVPN-LeakGuard-") || data.contains(&format!("|EmbedCtxt={GROUP}|")))
             .map(|(id, data)| store_rule(id, data))
             .collect()),
         Err(_) => crate::wincom::group_rules(GROUP).map_err(|e| format!("Защита от утечек: {e}")),
@@ -578,12 +581,14 @@ pub(crate) fn apply_elevated(services: &str, programs: &[(String, String)]) -> R
     let current = || crate::wincom::group_rules(GROUP).map(|rules| services_on(&rules));
     if services.is_empty() {
         let _ = crate::wincom::remove_group(GROUP);
+    let _ = crate::wincom::remove_group(LEGACY_GROUP);
         if !current()?.is_empty() {
             return Err("Не удалось снять правила брандмауэра.".into());
         }
     } else {
         let (rules, expected) = plan(services, programs, &|p| std::path::Path::new(p).is_file())?;
         let _ = crate::wincom::remove_group(GROUP);
+    let _ = crate::wincom::remove_group(LEGACY_GROUP);
         for rule in &rules {
             crate::wincom::add_rule(rule)?;
         }
@@ -651,30 +656,30 @@ mod tests {
 
     #[test]
     fn firewall_store_rules() {
-        assert!(rule_blocks("v2.33|Action=Block|Active=TRUE|Dir=Out|RA4=160.79.104.0/255.255.248.0|Name=x|EmbedCtxt=ClodHelper LeakGuard|"));
+        assert!(rule_blocks("v2.33|Action=Block|Active=TRUE|Dir=Out|RA4=160.79.104.0/255.255.248.0|Name=x|EmbedCtxt=RelabVPN LeakGuard|"));
         assert!(!rule_blocks("v2.33|Action=Block|Active=FALSE|Dir=Out|"), "выключенное правило не защищает");
         assert!(!rule_blocks("v2.33|Action=Allow|Active=TRUE|Dir=Out|"));
         assert!(!rule_blocks("v2.33|Action=Block|Active=TRUE|Dir=In|"));
-        assert_eq!(rule_name("claude"), "ClodHelper-LeakGuard-claude");
+        assert_eq!(rule_name("claude"), "RelabVPN-LeakGuard-claude");
     }
 
     /// Правила прежнего скрипта (InstanceID) и новые из COM (GUID, узнаём по
     /// группе и имени) считаются одинаково.
     #[test]
     fn old_and_new_rules_are_recognized() {
-        let net = "v2.33|Action=Block|Active=TRUE|Dir=Out|RA4=160.79.104.0/255.255.248.0|Name=Clod Helper: защита от утечек (Claude)|Desc=x|EmbedCtxt=ClodHelper LeakGuard|";
-        let old = store_rule("ClodHelper-LeakGuard-claude", net);
+        let net = "v2.33|Action=Block|Active=TRUE|Dir=Out|RA4=160.79.104.0/255.255.248.0|Name=Relab VPN: защита от утечек (Claude)|Desc=x|EmbedCtxt=RelabVPN LeakGuard|";
+        let old = store_rule("RelabVPN-LeakGuard-claude", net);
         let new = store_rule("{0A1B2C3D-0000-0000-0000-000000000000}", net);
         assert_eq!(classify(&old), Some(("claude", false)));
         assert_eq!(classify(&new), Some(("claude", false)));
-        let udp = "v2.33|Action=Block|Active=TRUE|Dir=Out|Protocol=17|App=C:\\Codex\\ChatGPT.exe|Name=Clod Helper: защита от утечек (Codex, WebRTC)|EmbedCtxt=ClodHelper LeakGuard|";
-        assert_eq!(classify(&store_rule("ClodHelper-LeakGuard-codex-udp-2", udp)), Some(("codex", true)));
+        let udp = "v2.33|Action=Block|Active=TRUE|Dir=Out|Protocol=17|App=C:\\Codex\\ChatGPT.exe|Name=Relab VPN: защита от утечек (Codex, WebRTC)|EmbedCtxt=RelabVPN LeakGuard|";
+        assert_eq!(classify(&store_rule("RelabVPN-LeakGuard-codex-udp-2", udp)), Some(("codex", true)));
         assert_eq!(classify(&store_rule("{X}", udp)), Some(("codex", true)));
         assert_eq!(store_rule("{X}", udp).app.as_deref(), Some("C:\\Codex\\ChatGPT.exe"));
         // Чужая группа с похожим именем и правила killswitch - не наши.
-        let foreign = "v2.33|Action=Block|Active=TRUE|Dir=Out|Name=Clod Helper: защита от утечек (Claude)|EmbedCtxt=Other|";
+        let foreign = "v2.33|Action=Block|Active=TRUE|Dir=Out|Name=Relab VPN: защита от утечек (Claude)|EmbedCtxt=Other|";
         assert_eq!(classify(&store_rule("{Y}", foreign)), None);
-        assert_eq!(classify(&store_rule("ClodHelper-LeakGuard-claude-udp-", foreign)), None, "без номера - не имя скрипта");
+        assert_eq!(classify(&store_rule("RelabVPN-LeakGuard-claude-udp-", foreign)), None, "без номера - не имя скрипта");
 
         assert_eq!(services_on(&[old.clone(), store_rule("{X}", udp)]), "claude,codex");
         let off = store_rule("{Z}", &net.replace("Active=TRUE", "Active=FALSE"));
@@ -693,11 +698,11 @@ mod tests {
         let rule = |id: &str, app: &str, active: &str| {
             store_rule(
                 id,
-                &format!("v2.33|Action=Block|Active={active}|Dir=Out|Protocol=17|App={app}|Name=Clod Helper: защита от утечек (Claude, WebRTC)|EmbedCtxt=ClodHelper LeakGuard|"),
+                &format!("v2.33|Action=Block|Active={active}|Dir=Out|Protocol=17|App={app}|Name=Relab VPN: защита от утечек (Claude, WebRTC)|EmbedCtxt=RelabVPN LeakGuard|"),
             )
         };
         let programs = vec![("claude", new.to_string())];
-        let fresh = [rule("ClodHelper-LeakGuard-claude-udp-0", &new.to_uppercase(), "TRUE")];
+        let fresh = [rule("RelabVPN-LeakGuard-claude-udp-0", &new.to_uppercase(), "TRUE")];
         assert_eq!(udp_stale(&["claude"], &programs, &fresh), "", "регистр пути не важен");
         assert_eq!(udp_stale(&["claude"], &programs, &[rule("{G}", new, "TRUE")]), "", "правило из COM");
         assert_eq!(udp_stale(&["claude"], &programs, &[rule("{G}", old, "TRUE")]), "claude", "приложение обновилось из Store");
@@ -727,17 +732,17 @@ mod tests {
         assert_eq!(
             names,
             [
-                "Clod Helper: защита от утечек (Claude)",
-                "Clod Helper: защита от утечек (Claude, WebRTC)",
-                "Clod Helper: защита от утечек (Telegram)",
-                "Clod Helper: защита от утечек (Codex, WebRTC)",
+                "Relab VPN: защита от утечек (Claude)",
+                "Relab VPN: защита от утечек (Claude, WebRTC)",
+                "Relab VPN: защита от утечек (Telegram)",
+                "Relab VPN: защита от утечек (Codex, WebRTC)",
             ]
         );
         assert_eq!(rules[0].remote.as_deref(), Some("160.79.104.0/21,2607:6bc0::/48"));
         assert!(!rules[0].udp && rules[0].app.is_none());
         assert!(rules[1].udp && rules[1].remote.is_none());
         assert_eq!(rules[1].app.as_deref(), Some("C:\\A\\Claude.exe"), "один путь без повторов, только .exe");
-        assert!(rules.iter().all(|r| r.group == "ClodHelper LeakGuard"));
+        assert!(rules.iter().all(|r| r.group == "RelabVPN LeakGuard"));
         // Снова распознаются своими же проверками.
         let back: Vec<_> = rules
             .iter()

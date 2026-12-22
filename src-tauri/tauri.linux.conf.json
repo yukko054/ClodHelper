@@ -4,7 +4,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Clod Helper",
+        "title": "Relab VPN",
         "width": 700,
         "height": 580,
         "minWidth": 600,
@@ -21,7 +21,7 @@
   },
   "bundle": {
     "targets": ["deb"],
-    "resources": ["resources/clod-bridge"],
+    "resources": ["resources/relab-bridge"],
     "linux": {
       "deb": {
         "section": "net",

@@ -440,6 +440,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             std::thread::spawn(crate::zapret::mac_bootstrap_helper);
 
+            // Миграция с Clod Helper: удалить старый мост (clod-bridge, задача
+            // ClodBridge, агент ru.iimperium.clodbridge) и поднять новый.
+            std::thread::spawn(tasks::cleanup_legacy_bridge);
+
             let handles = setup_tray(app.handle())?;
 
             setup_deep_link(app.handle());

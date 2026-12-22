@@ -1767,7 +1767,7 @@ mod tests {
             "Нужно разрешение Windows: нажмите «Разрешить» в строке WhatsApp"
         );
         assert!(not_ready_text("WhatsApp", State::Stale, None).is_some());
-        assert!(not_ready_text("WhatsApp", State::Conflict, Some(Conflict::Env)).unwrap().contains("Clod Helper её не трогает"));
+        assert!(not_ready_text("WhatsApp", State::Conflict, Some(Conflict::Env)).unwrap().contains("Relab VPN её не трогает"));
         assert!(not_ready_text("WhatsApp", State::Conflict, Some(Conflict::Foreign))
             .unwrap()
             .starts_with("Другая программа уже задала WhatsApp свою настройку"));

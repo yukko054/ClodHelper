@@ -5,7 +5,7 @@
 //! мост лежит до ручного вмешательства.
 //!
 //! Механика: задача запускает wscript.exe с runner-vbs-СУПЕРВИЗОРОМ, который
-//! в бесконечном цикле стартует clod-bridge.exe СКРЫТО (окна нет), ждёт его
+//! в бесконечном цикле стартует relab-bridge.exe СКРЫТО (окна нет), ждёт его
 //! завершения и через 5 секунд перезапускает. Падение моста лечится за ~5с
 //! на уровне ОС, без нашего GUI. Прямой запуск console-exe из задачи показал
 //! бы окно консоли при логине - поэтому wscript.
@@ -21,7 +21,7 @@
 //! Регистрация НЕ требует админа: задача в пользовательской папке, LogonType
 //! Interactive, RunLevel Limited (проверено вживую на Win11).
 //!
-//! macOS: вместо задачи - LaunchAgent `ru.iimperium.clodbridge` в
+//! macOS: вместо задачи - LaunchAgent `family.relab.vpn.bridge` в
 //! `~/Library/LaunchAgents` с KeepAlive (модуль `launchd` ниже). launchd сам
 //! перезапускает упавший мост, поэтому `--supervise` там не используется.
 
@@ -34,10 +34,15 @@ use crate::shim;
 use crate::shim::LISTEN_PORT;
 
 #[cfg(target_os = "windows")]
-pub const TASK_NAME: &str = "ClodBridge";
+pub const TASK_NAME: &str = "RelabBridge";
+/// Прежние имена Clod Helper - удаляются при миграции.
+#[cfg(target_os = "windows")]
+const LEGACY_TASK_NAME: &str = "ClodBridge";
 /// Runner-vbs в папке установки моста (%LOCALAPPDATA%\ClaudeDesktopProxy).
 #[cfg(target_os = "windows")]
-const RUNNER_VBS: &str = "clod-bridge-task.vbs";
+const RUNNER_VBS: &str = "relab-bridge-task.vbs";
+#[cfg(target_os = "windows")]
+const LEGACY_RUNNER_VBS: &str = "clod-bridge-task.vbs";
 /// Правила маршрутизации моста (mode smart/all) - читает clod-bridge при старте.
 const RULES_FILE: &str = "bridge-rules.json";
 /// Сайты пользователя - мост перечитывает этот файл на лету (≥1.9).
@@ -930,6 +935,40 @@ pub fn unregister() {
     let _ = write_upstream_file(&[]);
 }
 
+/// Удалить следы прежнего моста Clod Helper: старую задачу/агента/службу,
+/// старый бинарник и процесс. Новый мост поднимется сам (watchdog/автозапуск).
+pub fn cleanup_legacy_bridge() {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = schtasks(&["/End", "/TN", LEGACY_TASK_NAME]);
+        let _ = schtasks(&["/Delete", "/TN", LEGACY_TASK_NAME, "/F"]);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        crate::macos::bootout(launchd::LEGACY_LABEL);
+        if let Some(p) = crate::macos::launch_agents_dir()
+            .map(|d| d.join(format!("{}.plist", launchd::LEGACY_LABEL)))
+        {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = crate::linux::systemctl_user(&["disable", "--now", systemd::LEGACY_UNIT]);
+        if let Some(p) = crate::linux::user_units_dir().map(|d| d.join(systemd::LEGACY_UNIT)) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+    let _ = shim::stop_legacy_process();
+    if let Some(dir) = shim::install_dir() {
+        let _ = std::fs::remove_file(dir.join(shim::LEGACY_BRIDGE_EXE));
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::fs::remove_file(dir.join(LEGACY_RUNNER_VBS));
+        }
+    }
+}
+
 /// Автозапуск моста на macOS: LaunchAgent с KeepAlive.
 #[cfg(target_os = "macos")]
 mod launchd {
@@ -942,7 +981,9 @@ mod launchd {
     use crate::macos;
     use crate::shim::{self, LISTEN_PORT};
 
-    pub const LABEL: &str = "ru.iimperium.clodbridge";
+    pub const LABEL: &str = "family.relab.vpn.bridge";
+    /// Прежний агент Clod Helper - снимается при миграции.
+    pub const LEGACY_LABEL: &str = "ru.iimperium.clodbridge";
 
     fn plist_path() -> Option<PathBuf> {
         macos::launch_agents_dir().map(|d| d.join(format!("{LABEL}.plist")))
@@ -1104,7 +1145,9 @@ mod systemd {
     use crate::linux;
     use crate::shim::{self, LISTEN_PORT};
 
-    pub const UNIT: &str = "clod-bridge.service";
+    pub const UNIT: &str = "relab-bridge.service";
+    /// Прежний unit Clod Helper - снимается при миграции.
+    pub const LEGACY_UNIT: &str = "clod-bridge.service";
 
     fn unit_path() -> Option<PathBuf> {
         linux::user_units_dir().map(|d| d.join(UNIT))
@@ -1307,7 +1350,7 @@ fn schtasks_last_result() -> Option<u32> {
     parse_last_result(&String::from_utf8_lossy(&out.stdout))
 }
 
-/// Кто-то держит `clod-bridge.supervisor.lock` (мост открывает его без
+/// Кто-то держит `relab-bridge.supervisor.lock` (мост открывает его без
 /// совместного доступа).
 #[cfg(target_os = "windows")]
 fn supervisor_lock_busy() -> bool {
@@ -1483,13 +1526,13 @@ mod windows_hint_tests {
 
     #[test]
     fn last_result_from_schtasks_csv() {
-        let csv = "\r\n\"PC\",\"\\ClodBridge\",\"N/A\",\"Готово\",\"Только интерактивный\",\"02.12.2026 20:03:45\",\"267009\",\"Н/Д\",\"C:\\a b\\clod-bridge.exe --rules \"C:\\x\",\"Н/Д\"\r\n";
+        let csv = "\r\n\"PC\",\"\\RelabBridge\",\"N/A\",\"Готово\",\"Только интерактивный\",\"02.12.2026 20:03:45\",\"267009\",\"Н/Д\",\"C:\\a b\\relab-bridge.exe --rules \"C:\\x\",\"Н/Д\"\r\n";
         assert_eq!(parse_last_result(csv), Some(0x41301));
-        let neg = "\"PC\",\"\\ClodBridge\",\"N/A\",\"s\",\"m\",\"t\",\"-2147024894\",\"a\"";
+        let neg = "\"PC\",\"\\RelabBridge\",\"N/A\",\"s\",\"m\",\"t\",\"-2147024894\",\"a\"";
         assert_eq!(parse_last_result(neg), Some(0x8007_0002));
-        let unsigned = "\"PC\",\"\\ClodBridge\",\"N/A\",\"s\",\"m\",\"t\",\"2147942402\",\"a\"";
+        let unsigned = "\"PC\",\"\\RelabBridge\",\"N/A\",\"s\",\"m\",\"t\",\"2147942402\",\"a\"";
         assert_eq!(parse_last_result(unsigned), Some(0x8007_0002));
-        assert_eq!(parse_last_result("\"PC\",\"\\ClodBridge\",\"N/A\""), None);
+        assert_eq!(parse_last_result("\"PC\",\"\\RelabBridge\",\"N/A\""), None);
         assert_eq!(parse_last_result("ОШИБКА: задача не найдена"), None);
         assert_eq!(parse_last_result(""), None);
     }
@@ -1533,26 +1576,26 @@ mod windows_hint_tests {
 
     #[test]
     fn action_is_read_from_task_xml() {
-        let xml = "<Task><Actions Context=\"Author\"><Exec>\r\n<Command>C:\\Users\\Мария &amp; Co\\clod-bridge.exe</Command>\r\n<Arguments>--rules &quot;C:\\a.json&quot;</Arguments>\r\n</Exec></Actions></Task>";
+        let xml = "<Task><Actions Context=\"Author\"><Exec>\r\n<Command>C:\\Users\\Мария &amp; Co\\relab-bridge.exe</Command>\r\n<Arguments>--rules &quot;C:\\a.json&quot;</Arguments>\r\n</Exec></Actions></Task>";
         let (cmd, args) = task_action(xml).unwrap();
-        assert_eq!(cmd, "C:\\Users\\Мария & Co\\clod-bridge.exe");
+        assert_eq!(cmd, "C:\\Users\\Мария & Co\\relab-bridge.exe");
         assert_eq!(args, "--rules \"C:\\a.json\"");
-        let vbs = "<Exec><Command>wscript.exe</Command><Arguments>\"C:\\p\\clod-bridge-runner.vbs\"</Arguments></Exec>";
+        let vbs = "<Exec><Command>wscript.exe</Command><Arguments>\"C:\\p\\relab-bridge-runner.vbs\"</Arguments></Exec>";
         assert_eq!(task_action(vbs).unwrap().0, "wscript.exe");
         assert_eq!(task_action("<Task></Task>"), None);
     }
 
     #[test]
     fn action_hint_checks_files() {
-        let exe = Path::new("C:\\p\\clod-bridge.exe");
+        let exe = Path::new("C:\\p\\relab-bridge.exe");
         let dll = Path::new("C:\\W\\System32\\vbscript.dll");
         let all = |_: &Path| true;
         let none = |_: &Path| false;
-        assert_eq!(action_hint("C:\\p\\clod-bridge.exe", "", Some(exe), dll, all), None);
-        assert_eq!(action_hint("c:\\P\\Clod-Bridge.exe", "", Some(exe), dll, all), None);
-        assert_eq!(action_hint("C:\\p\\clod-bridge.exe", "", Some(exe), dll, none), Some("файла из задачи нет"));
+        assert_eq!(action_hint("C:\\p\\relab-bridge.exe", "", Some(exe), dll, all), None);
+        assert_eq!(action_hint("c:\\P\\Relab-Bridge.exe", "", Some(exe), dll, all), None);
+        assert_eq!(action_hint("C:\\p\\relab-bridge.exe", "", Some(exe), dll, none), Some("файла из задачи нет"));
         assert_eq!(
-            action_hint("C:\\old\\clod-bridge.exe", "", Some(exe), dll, all),
+            action_hint("C:\\old\\relab-bridge.exe", "", Some(exe), dll, all),
             Some("задача указывает не на установленный мост")
         );
         let vbs_args = "\"C:\\p\\runner.vbs\"";
@@ -1574,7 +1617,7 @@ mod exit_hint_tests {
 
     #[test]
     fn launchd_exit_code_becomes_hint() {
-        let out = "gui/501/ru.iimperium.clodbridge = {\n\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n}";
+        let out = "gui/501/family.relab.vpn.bridge = {\n\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n}";
         assert_eq!(launchd_exit_hint(out).as_deref(), Some("launchd: код выхода 78: EX_CONFIG"));
         assert_eq!(launchd_exit_hint("\tlast exit code = (never exited)\n"), None);
         assert_eq!(launchd_exit_hint("\tlast exit code = 0\n"), None);

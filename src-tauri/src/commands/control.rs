@@ -90,7 +90,7 @@ pub async fn shim_test() -> ShimTestResult {
 #[tauri::command(async)]
 pub fn shim_script_path() -> Option<String> {
     // Сигнал «мост установлен» для App.tsx (Dashboard vs Wizard).
-    // Новый маркер - clod-bridge.exe; легаси - local-proxy.py (установки,
+    // Новый маркер - relab-bridge.exe; легаси - local-proxy.py (установки,
     // где exe ещё не появился).
     shim::bridge_exe_path()
         .filter(|p| p.exists())

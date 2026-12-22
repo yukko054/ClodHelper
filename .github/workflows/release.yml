@@ -110,7 +110,7 @@ jobs:
       - name: Upload artifacts (workflow run)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: clod-helper-windows
+          name: relab-vpn-windows
           path: release-assets/*
 
       - name: Upload installer checksums
@@ -212,7 +212,7 @@ jobs:
           CLOD_SIGN_P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
         run: |
           B=src-tauri/target/universal-apple-darwin/release/bundle
-          sh scripts/sign-mac.sh "$B/macos/Clod Helper.app" "$(ls "$B"/dmg/*.dmg)"
+          sh scripts/sign-mac.sh "$B/macos/Relab VPN.app" "$(ls "$B"/dmg/*.dmg)"
 
       - name: Collect artifacts
         run: |
@@ -239,7 +239,7 @@ jobs:
       - name: Upload artifacts (workflow run)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: clod-helper-macos
+          name: relab-vpn-macos
           path: release-assets/*
 
       - name: Upload installer checksums
@@ -325,18 +325,18 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ""
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
 
-      # Имя пакета - как у других ОС: «Clod Helper_<версия>_amd64.deb»
+      # Имя пакета - как у других ОС: «Relab VPN_<версия>_amd64.deb»
       # (GitHub заменит пробел на точку), манифест ищет «_<версия>_amd64.deb».
       - name: Collect artifacts
         run: |
           mkdir -p release-assets
           V=$(node -p "require('./src-tauri/tauri.conf.json').version")
           for f in src-tauri/target/release/bundle/deb/*_${V}_amd64.deb; do
-            cp "$f" "release-assets/Clod Helper_${V}_amd64.deb"
+            cp "$f" "release-assets/Relab VPN_${V}_amd64.deb"
           done
           ls -la release-assets
           dpkg-deb --info release-assets/*.deb
-          dpkg-deb --contents release-assets/*.deb | grep -E 'clod-helper$|clod-bridge$'
+          dpkg-deb --contents release-assets/*.deb | grep -E 'clod-helper$|relab-bridge$'
 
       # Суммы - отдельным артефактом (см. комментарий в сборке Windows).
       - name: Checksums of built installers
@@ -353,7 +353,7 @@ jobs:
       - name: Upload artifacts (workflow run)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: clod-helper-linux
+          name: relab-vpn-linux
           path: release-assets/*
 
       - name: Upload installer checksums
@@ -391,7 +391,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: clod-helper-*
+          pattern: relab-vpn-*
           path: release-assets
           merge-multiple: true
 

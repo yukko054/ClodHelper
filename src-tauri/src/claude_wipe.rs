@@ -1941,7 +1941,7 @@ mod tests {
         assert_eq!(k("/Users/u/.local/share/claude/versions/2.1.3", "2.1.3"), Some(MacProc::Cli));
         assert_eq!(mac_proc("/opt/homebrew/bin/node", "node", Some(code), true), Some(MacProc::Cli));
         // Свой мост и чужие программы не трогаем.
-        assert_eq!(k("/Users/u/Library/Application Support/ClaudeDesktopProxy/clod-bridge", "clod-bridge"), None);
+        assert_eq!(k("/Users/u/Library/Application Support/ClaudeDesktopProxy/relab-bridge", "relab-bridge"), None);
         assert_eq!(k("/Applications/Clod Helper.app/Contents/MacOS/clod-helper", "clod-helper"), None);
         assert_eq!(k("/opt/homebrew/bin/node", "node"), None);
     }

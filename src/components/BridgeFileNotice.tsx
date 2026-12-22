@@ -159,11 +159,11 @@ export function BridgeFileNotice({ className }: { className?: string }) {
                   <Num n={1} />
                   <div className="min-w-0 flex-1">
                     {!isWindows ? (
-                      <>Разрешите файл <span className="font-mono text-vb-fg">clod-bridge</span> в карантине вашего антивируса.</>
+                      <>Разрешите файл <span className="font-mono text-vb-fg">relab-bridge</span> в карантине вашего антивируса.</>
                     ) : (
                       <>
                         Разрешите файл. Откройте «Защита от вирусов и угроз», затем «Журнал защиты», найдите запись с{" "}
-                        <span className="font-mono text-vb-fg">clod-bridge.exe</span> и нажмите «Действия», затем «Восстановить».
+                        <span className="font-mono text-vb-fg">relab-bridge.exe</span> и нажмите «Действия», затем «Восстановить».
                         Другой антивирус - то же в его карантине.
                       </>
                     )}

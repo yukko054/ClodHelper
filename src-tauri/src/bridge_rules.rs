@@ -476,7 +476,7 @@ mod tests {
     /// Записанные правила во временном файле (по нему ожидание видит, что
     /// файл не переписан снова).
     fn written(name: &str, old: &str, new: &str) -> crate::tasks::RulesWrite {
-        let dir = std::env::temp_dir().join(format!("clod-bridge-rules-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("relab-bridge-rules-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("{name}.json"));
         std::fs::write(&path, new).unwrap();

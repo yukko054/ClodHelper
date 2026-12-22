@@ -21,9 +21,13 @@ use crate::regval::{RegStore, RegValue};
 pub const POLICY_KEY: &str = r"SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments";
 const PARENT_KEY: &str = r"SOFTWARE\Policies\Microsoft\Edge\WebView2";
 /// Запись владения: имя - как у значения политики, данные - что записали.
-pub const OWNER_KEY: &str = r"SOFTWARE\ClodHelper\WebView2Args";
+pub const OWNER_KEY: &str = r"SOFTWARE\RelabVPN\WebView2Args";
+/// Прежний ключ Clod Helper - удаляется при миграции.
+pub const LEGACY_OWNER_KEY: &str = r"SOFTWARE\ClodHelper\WebView2Args";
 /// Ключ Clod Helper в HKLM: пустой после снятия - убираем и его.
-const OWNER_PARENT: &str = r"SOFTWARE\ClodHelper";
+const OWNER_PARENT: &str = r"SOFTWARE\RelabVPN";
+/// Прежний родительский ключ Clod Helper.
+const LEGACY_OWNER_PARENT: &str = r"SOFTWARE\ClodHelper";
 
 /// Переменные движка. Заданная (у пользователя или в системе) может
 /// подменить движок или его аргументы - настройка тогда не сработает.
@@ -40,16 +44,16 @@ const BRIDGE_PORTS: std::ops::RangeInclusive<u16> = 8887..=8899;
 
 /// Чужое значение под тем же именем (ответ процесса с правами: имени
 /// программы он не знает).
-pub const FOREIGN_TEXT: &str = "Другая программа уже задала свою настройку. Clod Helper её не трогает";
+pub const FOREIGN_TEXT: &str = "Другая программа уже задала свою настройку. Relab VPN её не трогает";
 
 /// Чужая настройка этой программы.
 pub fn foreign_text(name: &str) -> String {
-    format!("Другая программа уже задала {name} свою настройку. Clod Helper её не трогает, поэтому прокси не включится")
+    format!("Другая программа уже задала {name} свою настройку. Relab VPN её не трогает, поэтому прокси не включится")
 }
 
 /// Задана переменная движка Windows - она главнее настройки.
 pub fn env_text(name: &str) -> String {
-    format!("В Windows задана настройка, которая перебивает прокси для {name}. Clod Helper её не трогает")
+    format!("В Windows задана настройка, которая перебивает прокси для {name}. Relab VPN её не трогает")
 }
 
 pub fn conflict_text(name: &str, conflict: Option<Conflict>) -> String {
@@ -113,7 +117,7 @@ pub enum Conflict {
 /// Значение - наше: записано нами (запись владения совпадает) или ровно
 /// нашей формы на вход моста.
 pub fn is_ours(store: &dyn RegStore, name: &str, value: &str) -> bool {
-    store.read(OWNER_KEY, name).is_str(value) || parse_args(value).is_some_and(|p| BRIDGE_PORTS.contains(&p))
+    (store.read(OWNER_KEY, name).is_str(value) || store.read(LEGACY_OWNER_KEY, name).is_str(value)) || parse_args(value).is_some_and(|p| BRIDGE_PORTS.contains(&p))
 }
 
 /// Состояние настройки программы `name` для входа `port`.
@@ -148,6 +152,9 @@ pub fn apply(store: &dyn RegStore, set: &[(String, String)], remove: &[String]) 
             }
         }
         store.remove(OWNER_KEY, name)?;
+        if store.read(LEGACY_OWNER_KEY, name) != RegValue::Absent {
+            store.remove(LEGACY_OWNER_KEY, name)?;
+        }
     }
     for (name, args) in set {
         if !valid_name(name) || parse_args(args).is_none() {
@@ -165,7 +172,7 @@ pub fn apply(store: &dyn RegStore, set: &[(String, String)], remove: &[String]) 
         }
     }
     if !remove.is_empty() {
-        for key in [POLICY_KEY, PARENT_KEY, OWNER_KEY, OWNER_PARENT] {
+        for key in [POLICY_KEY, PARENT_KEY, OWNER_KEY, OWNER_PARENT, LEGACY_OWNER_KEY, LEGACY_OWNER_PARENT] {
             let _ = store.remove_key_if_empty(key);
         }
     }
@@ -327,7 +334,7 @@ mod tests {
         assert_eq!(r.read(OWNER_KEY, WA), RegValue::Absent);
         let w = r.writes.borrow();
         assert!(w.contains(&format!("prune:{POLICY_KEY}")) && w.contains(&format!("prune:{PARENT_KEY}")));
-        assert!(w.contains(&format!("prune:{OWNER_PARENT}")), "пустой ключ Clod Helper тоже уходит");
+        assert!(w.contains(&format!("prune:{OWNER_PARENT}")), "пустой ключ Relab VPN тоже уходит");
     }
 
     #[test]
@@ -410,11 +417,11 @@ mod tests {
     fn conflict_texts_name_the_program() {
         assert_eq!(
             conflict_text("WhatsApp", Some(Conflict::Foreign)),
-            "Другая программа уже задала WhatsApp свою настройку. Clod Helper её не трогает, поэтому прокси не включится"
+            "Другая программа уже задала WhatsApp свою настройку. Relab VPN её не трогает, поэтому прокси не включится"
         );
         assert_eq!(
             conflict_text("WhatsApp", Some(Conflict::Env)),
-            "В Windows задана настройка, которая перебивает прокси для WhatsApp. Clod Helper её не трогает"
+            "В Windows задана настройка, которая перебивает прокси для WhatsApp. Relab VPN её не трогает"
         );
         for t in [foreign_text("X"), env_text("X"), FOREIGN_TEXT.to_string()] {
             assert!(!t.contains('\u{2014}') && !t.contains('\u{2013}'), "{t}");

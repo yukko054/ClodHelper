@@ -1,5 +1,5 @@
 [package]
-name = "clod-bridge"
+name = "relab-bridge"
 version = "1.20.0"
 edition = "2021"
 description = "Локальный HTTP-прокси-мост: no-auth localhost → auth upstream, с domain-routing и failover"

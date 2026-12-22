@@ -188,7 +188,7 @@ fn read_counters() -> Counters {
     let mut c = Counters { has_bytes: true, ..Counters::default() };
     for port in [crate::shim::LISTEN_PORT, crate::claude_desktop::PROXY_PORT] {
         let Some(raw) = fetch_healthz_port(port, Duration::from_millis(500)) else { continue };
-        if raw["service"] != "clod-bridge" {
+        if raw["service"] != "relab-bridge" {
             continue;
         }
         c.total += raw["total"].as_u64().unwrap_or(0);

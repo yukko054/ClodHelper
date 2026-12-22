@@ -45,9 +45,15 @@ const SHIM_FILENAME: &str = "local-proxy.py";
 /// блокирует python.exe, а мост на python.exe душил сам себя. exe-мост под
 /// своим именем не попадает под блок → killswitch не рубит собственный мост.
 #[cfg(target_os = "windows")]
-pub const BRIDGE_EXE: &str = "clod-bridge.exe";
+pub const BRIDGE_EXE: &str = "relab-bridge.exe";
+/// Прежнее имя файла моста Clod Helper - удаляется при миграции.
+#[cfg(target_os = "windows")]
+pub const LEGACY_BRIDGE_EXE: &str = "relab-bridge.exe";
 #[cfg(not(target_os = "windows"))]
-pub const BRIDGE_EXE: &str = "clod-bridge";
+pub const BRIDGE_EXE: &str = "relab-bridge";
+/// Прежнее имя файла моста Clod Helper - удаляется при миграции.
+#[cfg(not(target_os = "windows"))]
+pub const LEGACY_BRIDGE_EXE: &str = "relab-bridge";
 const INSTALL_DIR_REL: &str = "ClaudeDesktopProxy";
 #[cfg(target_os = "windows")]
 const STARTUP_VBS_NAME: &str = "ClaudeDesktopProxy.vbs";
@@ -101,7 +107,7 @@ pub fn status() -> ShimStatus {
 
     for (pid, proc) in sys.processes() {
         let name = proc.name().to_string_lossy().to_lowercase();
-        // Новый мост: clod-bridge.exe. Легаси: python*.exe с local-proxy.py.
+        // Новый мост: relab-bridge.exe. Легаси: python*.exe с local-proxy.py.
         let is_bridge_exe = name == BRIDGE_EXE;
         let is_legacy_python = name.starts_with("python") || name.starts_with("py.exe");
         if !is_bridge_exe && !is_legacy_python {
@@ -652,7 +658,21 @@ pub(crate) fn install_dir() -> Option<PathBuf> {
     Some(dirs::data_local_dir()?.join(INSTALL_DIR_REL))
 }
 
-/// Путь к местному clod-bridge.exe (установленная копия).
+/// Погасить процесс моста прежнего имени (clod-bridge) - при миграции на Relab.
+pub fn stop_legacy_process() -> usize {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::new());
+    let mut killed = 0;
+    for (_, p) in sys.processes() {
+        if p.name().to_string_lossy().eq_ignore_ascii_case(LEGACY_BRIDGE_EXE) && p.kill() {
+            killed += 1;
+        }
+    }
+    killed
+}
+
+/// Путь к местному relab-bridge.exe (установленная копия).
 pub fn bridge_exe_path() -> Option<PathBuf> {
     install_dir().map(|d| d.join(BRIDGE_EXE))
 }

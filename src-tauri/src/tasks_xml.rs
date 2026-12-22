@@ -218,9 +218,9 @@ mod tests {
 
     #[test]
     fn xml_escapes_paths_and_args() {
-        let xml = task_xml(r"PC\Мария & Co", r"C:\Users\Мария & Co\clod-bridge.exe", r#"--rules "C:\a<b>.json""#);
+        let xml = task_xml(r"PC\Мария & Co", r"C:\Users\Мария & Co\relab-bridge.exe", r#"--rules "C:\a<b>.json""#);
         assert!(xml.contains(r"<UserId>PC\Мария &amp; Co</UserId>"));
-        assert!(xml.contains(r"<Command>C:\Users\Мария &amp; Co\clod-bridge.exe</Command>"));
+        assert!(xml.contains(r"<Command>C:\Users\Мария &amp; Co\relab-bridge.exe</Command>"));
         assert!(xml.contains(r"<Arguments>--rules &quot;C:\a&lt;b&gt;.json&quot;</Arguments>"));
         assert!(!xml.contains("\n\n") && xml.matches('\n').count() == xml.matches("\r\n").count());
     }

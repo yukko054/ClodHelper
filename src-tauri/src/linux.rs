@@ -562,7 +562,7 @@ pub fn shortcut_text(name: &str, exec: &[String], icon: Option<&str>, comment: &
          {icon}\
          Terminal=false\n\
          Categories=Network;\n\
-         X-ClodHelper=1\n",
+         X-RelabVPN=1\n",
         name = name.replace(['\n', '\r'], " "),
         comment = comment.replace(['\n', '\r'], " "),
         exec = exec.join(" "),
@@ -638,7 +638,7 @@ mod tests {
 
     #[test]
     fn systemd_quote_escapes_specials() {
-        assert_eq!(systemd_quote("/home/a b/clod-bridge"), "\"/home/a b/clod-bridge\"");
+        assert_eq!(systemd_quote("/home/a b/relab-bridge"), "\"/home/a b/relab-bridge\"");
         assert_eq!(systemd_quote("100%"), "\"100%%\"");
         assert_eq!(systemd_quote("$HOME"), "\"$$HOME\"");
         assert_eq!(systemd_quote("a\"b\\c"), "\"a\\\"b\\\\c\"");
@@ -646,9 +646,9 @@ mod tests {
 
     #[test]
     fn service_restarts_bridge_forever() {
-        let exec = vec!["/home/u/.local/share/ClaudeDesktopProxy/clod-bridge".to_string(), "--quiet".to_string()];
+        let exec = vec!["/home/u/.local/share/ClaudeDesktopProxy/relab-bridge".to_string(), "--quiet".to_string()];
         let t = service_text(&Service { description: "Clod Helper: мост", exec: &exec, restart: true });
-        assert!(t.contains("ExecStart=\"/home/u/.local/share/ClaudeDesktopProxy/clod-bridge\" \"--quiet\"\n"));
+        assert!(t.contains("ExecStart=\"/home/u/.local/share/ClaudeDesktopProxy/relab-bridge\" \"--quiet\"\n"));
         assert!(t.contains("Restart=always\nRestartSec=5\n"));
         assert!(t.contains("StartLimitIntervalSec=0"));
         assert!(t.contains("WantedBy=default.target"));

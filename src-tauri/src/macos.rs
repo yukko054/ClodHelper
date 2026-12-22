@@ -725,7 +725,7 @@ mod tests {
     fn agent_plist_escapes_credentials_and_sets_keepalive() {
         let dir = temp_dir("plist");
         let path = dir.join("a.plist");
-        let args = vec!["/x/clod-bridge".to_string(), "http://u:p&q@h:1".to_string()];
+        let args = vec!["/x/relab-bridge".to_string(), "http://u:p&q@h:1".to_string()];
         write_agent_plist(
             &path,
             &Agent { label: "ru.test", program_arguments: &args, keep_alive: true, stderr_log: None },

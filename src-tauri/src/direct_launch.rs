@@ -196,7 +196,7 @@ pub fn linux_exec(app: &str) -> Vec<String> {
 /// Наш ли это .desktop-ярлык (чужой с тем же именем не удаляем).
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn is_our_desktop_file(text: &str) -> bool {
-    text.lines().any(|l| l.trim() == "X-ClodHelper=1")
+    text.lines().any(|l| matches!(l.trim(), "X-RelabVPN=1" | "X-ClodHelper=1"))
 }
 
 // ─── Ярлык ───────────────────────────────────────────────────────

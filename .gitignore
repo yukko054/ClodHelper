@@ -43,11 +43,11 @@ __pycache__/
 
 
 # Bridge exe (reproducible: npm run bridge:build из bridge/ Rust-крейта)
-src-tauri/resources/clod-bridge.exe
+src-tauri/resources/relab-bridge.exe
 
 # macOS-бинарник моста (собирается: npm run bridge:build:mac) и
 # проверочная сборка под macOS с Windows
-src-tauri/resources/clod-bridge
+src-tauri/resources/relab-bridge
 src-tauri/target-macos-check
 test-results/
 playwright-report/

@@ -63,7 +63,7 @@ fi
 
 health=$(/usr/bin/curl -s --noproxy '*' --max-time 4 "$URL/healthz" 2>/dev/null)
 ok=1
-for needle in '"service":"clod-bridge"' '"routing_policy":"upstream_only"' \
+for needle in '"service":"relab-bridge"' '"routing_policy":"upstream_only"' \
     '"direct_allowed":false' '"strict_ready":true' '"mode":"all"' \
     "\"listen\":\"127.0.0.1:$PORT\"" "\"port\":$PORT" '"via_direct":0'; do
     case "$health" in

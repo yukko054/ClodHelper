@@ -944,7 +944,7 @@ pub(crate) fn loopback_client() -> Result<&'static reqwest::Client, String> {
 /// всего моста - Claude Desktop, например, ходит только через свой вход
 /// 8890, и по общему его трафика не было видно вовсе.
 pub(crate) fn merge_listener(main: &mut serde_json::Value, other: &serde_json::Value) {
-    if other["service"] != "clod-bridge" {
+    if other["service"] != "relab-bridge" {
         return;
     }
     for key in ["total", "active", "via_upstream", "via_direct", "errors"] {
@@ -1256,9 +1256,9 @@ mod tests {
 
     #[test]
     fn overview_counts_every_bridge_listener() {
-        let mut main = json!({"service": "clod-bridge", "total": 2, "active": 0, "via_upstream": 0, "via_direct": 2,
+        let mut main = json!({"service": "relab-bridge", "total": 2, "active": 0, "via_upstream": 0, "via_direct": 2,
             "errors": 1, "last_errors": [{"t": 50, "msg": "a"}], "upstreams": [{"url": "u", "healthy": true}]});
-        let claude = json!({"service": "clod-bridge", "total": 3441, "active": 28, "via_upstream": 3439, "via_direct": 0,
+        let claude = json!({"service": "relab-bridge", "total": 3441, "active": 28, "via_upstream": 3439, "via_direct": 0,
             "errors": 2, "last_errors": [{"t": 10, "msg": "b"}, {"t": 90, "msg": "c"}]});
         merge_listener(&mut main, &claude);
         assert_eq!((main["total"].as_u64(), main["active"].as_u64()), (Some(3443), Some(28)));

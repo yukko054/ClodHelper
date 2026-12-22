@@ -70,7 +70,7 @@ mod tests {
     fn task_errors_are_human() {
         let denied = task_error_text("Не удалось запустить мост: задача запущена; итог задачи 0x80070005 - нет доступа");
         assert!(denied.contains("не хватает прав") && denied.contains("антивирус"), "{denied}");
-        let quarantine = "Не найден C:\\Users\\u\\clod-bridge.exe. Проверьте журнал защиты Windows: файл мог быть помещён в карантин.";
+        let quarantine = "Не найден C:\\Users\\u\\relab-bridge.exe. Проверьте журнал защиты Windows: файл мог быть помещён в карантин.";
         assert_eq!(task_error_text(quarantine), quarantine);
         let svc = "Служба «Планировщик заданий» в Windows выключена, поэтому автозапуск моста не включился.";
         assert_eq!(task_error_text(svc), svc);

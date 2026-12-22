@@ -42,7 +42,10 @@ struct PolicyResult {
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const POLICY_KEY: &str = r"SOFTWARE\Policies\Claude";
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-const OWNER_KEY: &str = r"SOFTWARE\ClodHelper\ClaudeProxyPolicy";
+const OWNER_KEY: &str = r"SOFTWARE\RelabVPN\ClaudeProxyPolicy";
+/// Прежний ключ Clod Helper - читаем при миграции и удаляем.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+const LEGACY_OWNER_KEY: &str = r"SOFTWARE\ClodHelper\ClaudeProxyPolicy";
 
 /// Reads the 64-bit machine policy and ownership record, without elevation -
 /// straight from the registry: PowerShell costs seconds on every poll.
@@ -56,7 +59,7 @@ fn status_in(store: &dyn RegStore) -> Result<ClaudePolicyStatus, String> {
     status_from(
         &store.read(POLICY_KEY, "egressProxyUrl"),
         &store.read(POLICY_KEY, "egressProxyPacUrl"),
-        &store.read(OWNER_KEY, "State"),
+        &owner_value(store),
     )
 }
 
@@ -100,6 +103,17 @@ fn status_from(fixed: &RegValue, pac: &RegValue, owner: &RegValue) -> Result<Cla
     })
 }
 
+/// Запись владения: новый ключ Relab VPN, если нет - старый Clod Helper.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn owner_value(store: &dyn RegStore) -> RegValue {
+    let current = store.read(OWNER_KEY, "State");
+    if current == RegValue::Absent {
+        store.read(LEGACY_OWNER_KEY, "State")
+    } else {
+        current
+    }
+}
+
 /// Original value from Helper's ownership record; None - no record. Only an
 /// absent or empty original is valid: a damaged record is never trusted.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
@@ -119,7 +133,7 @@ fn owned_original(owner: &RegValue) -> Result<Option<RegValue>, String> {
     };
     let state: serde_json::Value = serde_json::from_str(json).map_err(|_| damaged())?;
     let original = RegValue::from_backup(&state["original"]).ok_or_else(damaged)?;
-    if state["owner"] != "ClodHelper"
+    if !matches!(state["owner"].as_str(), Some("RelabVPN") | Some("ClodHelper"))
         || state["version"].as_i64() != Some(1)
         || state["proxy_url"] != PROXY_URL
         || !(original == RegValue::Absent || original.is_str(""))
@@ -141,14 +155,14 @@ pub(crate) fn apply(store: &dyn RegStore, operation: &str) -> Result<ClaudePolic
     }
     let desired = RegValue::Str(PROXY_URL.to_string());
     let current = store.read(POLICY_KEY, FIXED);
-    let state = owned_original(&store.read(OWNER_KEY, "State"))?;
+    let state = owned_original(&owner_value(store))?;
     if operation == "Enable" {
         if let Some(conflict) = status_in(store)?.conflict {
             return Err(conflict);
         }
         if state.is_none() {
             let record = serde_json::json!({
-                "owner": "ClodHelper",
+                "owner": "RelabVPN",
                 "version": 1,
                 "proxy_url": PROXY_URL,
                 "original": current.backup_json(),
@@ -156,6 +170,9 @@ pub(crate) fn apply(store: &dyn RegStore, operation: &str) -> Result<ClaudePolic
             .to_string();
             // Persist the backup before touching policy, so a failed write is recoverable.
             store.write_str(OWNER_KEY, "State", &record)?;
+            if store.read(LEGACY_OWNER_KEY, "State") != RegValue::Absent {
+                let _ = store.remove(LEGACY_OWNER_KEY, "State");
+            }
             if store.read(OWNER_KEY, "State") != RegValue::Str(record) {
                 return Err("Не получилось сохранить копию прежней настройки Claude Desktop. Ничего не изменено.".into());
             }
@@ -193,7 +210,10 @@ pub(crate) fn apply(store: &dyn RegStore, operation: &str) -> Result<ClaudePolic
     }
     // An externally changed value belongs to its writer. Do not overwrite it.
     store.remove(OWNER_KEY, "State")?;
-    if owned_original(&store.read(OWNER_KEY, "State"))?.is_some() {
+    if store.read(LEGACY_OWNER_KEY, "State") != RegValue::Absent {
+        store.remove(LEGACY_OWNER_KEY, "State")?;
+    }
+    if owned_original(&owner_value(store))?.is_some() {
         return Err("Не удалось удалить запись владения политикой Claude.".into());
     }
     let mut status = status_in(store)?;
@@ -453,7 +473,7 @@ mod tests {
         let s = |v: &str| Str(v.to_string());
         let owner = |original: &str| {
             s(&format!(
-                r#"{{"owner":"ClodHelper","version":1,"proxy_url":"{PROXY_URL}","original":{original}}}"#
+                r#"{{"owner":"RelabVPN","version":1,"proxy_url":"{PROXY_URL}","original":{original}}}"#
             ))
         };
         let absent = r#"{"exists":false,"kind":null,"data":null}"#;
@@ -488,7 +508,7 @@ mod tests {
             s(r#"{"owner":"Someone","version":1,"proxy_url":"http://127.0.0.1:8890","original":{"exists":false}}"#),
             owner(r#"{"exists":true,"kind":"String","data":"http://corp:3128"}"#),
             owner(r#"{"exists":"yes"}"#),
-            s(r#"{"owner":"ClodHelper","version":1,"proxy_url":"http://127.0.0.1:8890"}"#),
+            s(r#"{"owner":"RelabVPN","version":1,"proxy_url":"http://127.0.0.1:8890"}"#),
         ] {
             assert!(status_from(&Absent, &Absent, &bad).unwrap_err().contains("повреждена"));
         }
@@ -690,7 +710,7 @@ mod tests {
         #[test]
         fn ownership_record_keeps_the_script_format() {
             let r = MemReg::default();
-            put(&r, OWNER, s(r#"{"owner":"ClodHelper","version":1,"proxy_url":"http://127.0.0.1:8890","original":{"exists":false,"kind":null,"data":null}}"#));
+            put(&r, OWNER, s(r#"{"owner":"RelabVPN","version":1,"proxy_url":"http://127.0.0.1:8890","original":{"exists":false,"kind":null,"data":null}}"#));
             put(&r, FIXED, s(PROXY_URL));
             assert!(apply(&r, "Status").unwrap().managed);
             apply(&r, "Disable").unwrap();
@@ -702,7 +722,7 @@ mod tests {
             let RegValue::Str(record) = get(&r, OWNER) else { panic!("нет записи владения") };
             let v: serde_json::Value = serde_json::from_str(&record).unwrap();
             assert_eq!(v["original"], serde_json::json!({"exists": true, "kind": "String", "data": ""}));
-            assert_eq!(v["owner"], "ClodHelper");
+            assert_eq!(v["owner"], "RelabVPN");
         }
 
         /// Настоящий реестр: временная ветка HKCU, удаляется после теста.
